@@ -1,4 +1,4 @@
-## Unreleased
+## 0.4.1
 
 ### Changed
 * The repository is now a workspace of three packages; store_scope lives in `packages/store_scope`, and the `repository` link points there. Releases are tagged `store_scope-v<version>`. No code changes.
