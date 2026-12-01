@@ -1,5 +1,6 @@
-// Generates the 2…10-source variants of ComputedNotifier and
-// ValueListenableBuilder, which differ only in arity.
+// Generates the 2…10-source variants of ComputedNotifier,
+// ValueListenableBuilder and GatedValueListenableBuilder, which differ only in
+// arity.
 //
 // Run from packages/listenable_kit:
 //
@@ -118,27 +119,74 @@ String builders() {
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
 
-import 'gated_listenables_builder.dart';''');
+import 'gated_listenables_builder.dart';
+import 'visibility_scope.dart';''');
+
+  // ValueListenableBuilder2 … 10: Flutter's ValueListenableBuilder for several
+  // listenables. Never gated, like Flutter's own.
   for (final n in range(maxArity).skip(minArity - 1)) {
-    final types = typeArgs(n);
     b.writeln('''
 
-/// Rebuilds when any of $n [ValueListenable]s changes, like
+/// Rebuilds when any of $n [ValueListenable]s changes, like Flutter's
 /// [ValueListenableBuilder] does for one.
 ///
-/// Gated by visibility: by default it follows the nearest `VisibilityScope`;
-/// pass [visible] to use another gate, or `VisibilityScope.alwaysVisible` to
-/// turn gating off. While not visible it stops listening to the sources; when
-/// it becomes visible again it rebuilds once with their current values.
+/// Not gated: it listens all the time, whether or not its page is on screen,
+/// exactly like [ValueListenableBuilder]. To stop listening while the page is
+/// hidden, use [GatedValueListenableBuilder$n], which takes the same
+/// parameters.
+${builderClass(n, gated: false)}''');
+  }
+
+  // GatedValueListenableBuilder2 … 10: the same, gated by visibility.
+  for (final n in range(maxArity).skip(minArity - 1)) {
+    b.writeln('''
+
+/// [ValueListenableBuilder$n] gated by visibility, with the same parameters
+/// plus [visible].
+///
+/// By default it follows the nearest `VisibilityScope`; pass [visible] to use
+/// another gate, or `VisibilityScope.alwaysVisible` to turn gating off. While
+/// not visible it stops listening to the sources; when it becomes visible again
+/// it rebuilds once with their current values.
 ///
 /// Shorter: `(source1, …, source$n).build((value1, …) => …)`.
-class ValueListenableBuilder$n<$types> extends StatelessWidget {
-  const ValueListenableBuilder$n({
+${builderClass(n, gated: true)}''');
+  }
+
+  for (final n in range(maxArity).skip(minArity - 1)) {
+    b.writeln('''
+
+extension ValueListenableRecord${n}Extension<${typeArgs(n)}> on ${recordType(n)} {
+  /// Shorthand for [GatedValueListenableBuilder$n] over the $n listenables in
+  /// this record.
+  Widget build(
+    Widget Function(${valueParams(n)}) builder, {
+    ValueListenable<bool>? visible,
+  }) => GatedValueListenableBuilder$n(
+${range(n).map((i) => '    source$i: \$$i,').join('\n')}
+    visible: visible,
+    builder:
+        (_, ${range(n).map((i) => 'value$i').join(', ')}, _) =>
+            builder(${range(n).map((i) => 'value$i').join(', ')}),
+  );
+}''');
+  }
+  return b.toString();
+}
+
+/// The class body shared by [ValueListenableBuilderN] and its gated twin. The
+/// ungated one passes `VisibilityScope.alwaysVisible`, so it reuses the same
+/// listening code with a gate that never closes.
+String builderClass(int n, {required bool gated}) {
+  final name =
+      gated ? 'GatedValueListenableBuilder$n' : 'ValueListenableBuilder$n';
+  return '''
+class $name<${typeArgs(n)}> extends StatelessWidget {
+  const $name({
     super.key,
 ${range(n).map((i) => '    required this.source$i,').join('\n')}
     required this.builder,
-    this.child,
-    this.visible,
+    this.child,${gated ? '\n    this.visible,' : ''}
   });
 
 ${range(n).map((i) => '  final ValueListenable<${letters[i - 1]}> source$i;').join('\n')}
@@ -153,15 +201,15 @@ ${range(n).map((i) => '    ${letters[i - 1]} value$i,').join('\n')}
   builder;
 
   final Widget? child;
-
+${gated ? '''
   /// Whether this subtree is on screen. Defaults to the nearest
   /// `VisibilityScope`.
   final ValueListenable<bool>? visible;
-
+''' : ''}
   @override
   Widget build(BuildContext context) => GatedListenablesBuilder(
     listenables: [${range(n).map((i) => 'source$i').join(', ')}],
-    visible: visible,
+    visible: ${gated ? 'visible' : 'VisibilityScope.alwaysVisible'},
     builder:
         (context) => builder(
           context,
@@ -169,26 +217,5 @@ ${range(n).map((i) => '          source$i.value,').join('\n')}
           child,
         ),
   );
-}''');
-  }
-
-  for (final n in range(maxArity).skip(minArity - 1)) {
-    b.writeln('''
-
-extension ValueListenableRecord${n}Extension<${typeArgs(n)}> on ${recordType(n)} {
-  /// Shorthand for [ValueListenableBuilder$n] over the $n listenables in this
-  /// record.
-  Widget build(
-    Widget Function(${valueParams(n)}) builder, {
-    ValueListenable<bool>? visible,
-  }) => ValueListenableBuilder$n(
-${range(n).map((i) => '    source$i: \$$i,').join('\n')}
-    visible: visible,
-    builder:
-        (_, ${range(n).map((i) => 'value$i').join(', ')}, _) =>
-            builder(${range(n).map((i) => 'value$i').join(', ')}),
-  );
-}''');
-  }
-  return b.toString();
+}''';
 }

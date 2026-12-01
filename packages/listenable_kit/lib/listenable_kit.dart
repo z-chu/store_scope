@@ -1,9 +1,12 @@
 /// ValueNotifier tools for Flutter, with LiveData-style visibility gating.
 ///
 /// - Visibility: [VisibilityScope], [AppForeground].
-/// - Builders: [GatedValueListenableBuilder] (shorter: `.build`),
-///   [ValueListenableBuilder2] … 10 (shorter: `(a, b).build`),
-///   [GatedStreamBuilder] — gated by the nearest [VisibilityScope].
+/// - Builders for several listenables, like Flutter's [ValueListenableBuilder]
+///   and not gated: [ValueListenableBuilder2] … 10.
+/// - Gated builders, which follow the nearest [VisibilityScope]:
+///   [GatedValueListenableBuilder] (shorter: `.build`),
+///   [GatedValueListenableBuilder2] … 10 (shorter: `(a, b).build`),
+///   [GatedStreamBuilder].
 /// - Derived values: [ComputedNotifier] … 10, `.computed`, [GatedNotifier].
 /// - [ListNotifier], `.listen`.
 library;

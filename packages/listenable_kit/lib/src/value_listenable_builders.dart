@@ -4,18 +4,597 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
 
 import 'gated_listenables_builder.dart';
+import 'visibility_scope.dart';
 
-/// Rebuilds when any of 2 [ValueListenable]s changes, like
+/// Rebuilds when any of 2 [ValueListenable]s changes, like Flutter's
 /// [ValueListenableBuilder] does for one.
 ///
-/// Gated by visibility: by default it follows the nearest `VisibilityScope`;
-/// pass [visible] to use another gate, or `VisibilityScope.alwaysVisible` to
-/// turn gating off. While not visible it stops listening to the sources; when
-/// it becomes visible again it rebuilds once with their current values.
-///
-/// Shorter: `(source1, …, source2).build((value1, …) => …)`.
+/// Not gated: it listens all the time, whether or not its page is on screen,
+/// exactly like [ValueListenableBuilder]. To stop listening while the page is
+/// hidden, use [GatedValueListenableBuilder2], which takes the same
+/// parameters.
 class ValueListenableBuilder2<A, B> extends StatelessWidget {
   const ValueListenableBuilder2({
+    super.key,
+    required this.source1,
+    required this.source2,
+    required this.builder,
+    this.child,
+  });
+
+  final ValueListenable<A> source1;
+  final ValueListenable<B> source2;
+
+  /// Builds with the sources' current values. [child] is passed through
+  /// unchanged, for a subtree that doesn't depend on the values.
+  final Widget Function(BuildContext context, A value1, B value2, Widget? child)
+  builder;
+
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => GatedListenablesBuilder(
+    listenables: [source1, source2],
+    visible: VisibilityScope.alwaysVisible,
+    builder: (context) => builder(context, source1.value, source2.value, child),
+  );
+}
+
+/// Rebuilds when any of 3 [ValueListenable]s changes, like Flutter's
+/// [ValueListenableBuilder] does for one.
+///
+/// Not gated: it listens all the time, whether or not its page is on screen,
+/// exactly like [ValueListenableBuilder]. To stop listening while the page is
+/// hidden, use [GatedValueListenableBuilder3], which takes the same
+/// parameters.
+class ValueListenableBuilder3<A, B, C> extends StatelessWidget {
+  const ValueListenableBuilder3({
+    super.key,
+    required this.source1,
+    required this.source2,
+    required this.source3,
+    required this.builder,
+    this.child,
+  });
+
+  final ValueListenable<A> source1;
+  final ValueListenable<B> source2;
+  final ValueListenable<C> source3;
+
+  /// Builds with the sources' current values. [child] is passed through
+  /// unchanged, for a subtree that doesn't depend on the values.
+  final Widget Function(
+    BuildContext context,
+    A value1,
+    B value2,
+    C value3,
+    Widget? child,
+  )
+  builder;
+
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => GatedListenablesBuilder(
+    listenables: [source1, source2, source3],
+    visible: VisibilityScope.alwaysVisible,
+    builder:
+        (context) => builder(
+          context,
+          source1.value,
+          source2.value,
+          source3.value,
+          child,
+        ),
+  );
+}
+
+/// Rebuilds when any of 4 [ValueListenable]s changes, like Flutter's
+/// [ValueListenableBuilder] does for one.
+///
+/// Not gated: it listens all the time, whether or not its page is on screen,
+/// exactly like [ValueListenableBuilder]. To stop listening while the page is
+/// hidden, use [GatedValueListenableBuilder4], which takes the same
+/// parameters.
+class ValueListenableBuilder4<A, B, C, D> extends StatelessWidget {
+  const ValueListenableBuilder4({
+    super.key,
+    required this.source1,
+    required this.source2,
+    required this.source3,
+    required this.source4,
+    required this.builder,
+    this.child,
+  });
+
+  final ValueListenable<A> source1;
+  final ValueListenable<B> source2;
+  final ValueListenable<C> source3;
+  final ValueListenable<D> source4;
+
+  /// Builds with the sources' current values. [child] is passed through
+  /// unchanged, for a subtree that doesn't depend on the values.
+  final Widget Function(
+    BuildContext context,
+    A value1,
+    B value2,
+    C value3,
+    D value4,
+    Widget? child,
+  )
+  builder;
+
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => GatedListenablesBuilder(
+    listenables: [source1, source2, source3, source4],
+    visible: VisibilityScope.alwaysVisible,
+    builder:
+        (context) => builder(
+          context,
+          source1.value,
+          source2.value,
+          source3.value,
+          source4.value,
+          child,
+        ),
+  );
+}
+
+/// Rebuilds when any of 5 [ValueListenable]s changes, like Flutter's
+/// [ValueListenableBuilder] does for one.
+///
+/// Not gated: it listens all the time, whether or not its page is on screen,
+/// exactly like [ValueListenableBuilder]. To stop listening while the page is
+/// hidden, use [GatedValueListenableBuilder5], which takes the same
+/// parameters.
+class ValueListenableBuilder5<A, B, C, D, E> extends StatelessWidget {
+  const ValueListenableBuilder5({
+    super.key,
+    required this.source1,
+    required this.source2,
+    required this.source3,
+    required this.source4,
+    required this.source5,
+    required this.builder,
+    this.child,
+  });
+
+  final ValueListenable<A> source1;
+  final ValueListenable<B> source2;
+  final ValueListenable<C> source3;
+  final ValueListenable<D> source4;
+  final ValueListenable<E> source5;
+
+  /// Builds with the sources' current values. [child] is passed through
+  /// unchanged, for a subtree that doesn't depend on the values.
+  final Widget Function(
+    BuildContext context,
+    A value1,
+    B value2,
+    C value3,
+    D value4,
+    E value5,
+    Widget? child,
+  )
+  builder;
+
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => GatedListenablesBuilder(
+    listenables: [source1, source2, source3, source4, source5],
+    visible: VisibilityScope.alwaysVisible,
+    builder:
+        (context) => builder(
+          context,
+          source1.value,
+          source2.value,
+          source3.value,
+          source4.value,
+          source5.value,
+          child,
+        ),
+  );
+}
+
+/// Rebuilds when any of 6 [ValueListenable]s changes, like Flutter's
+/// [ValueListenableBuilder] does for one.
+///
+/// Not gated: it listens all the time, whether or not its page is on screen,
+/// exactly like [ValueListenableBuilder]. To stop listening while the page is
+/// hidden, use [GatedValueListenableBuilder6], which takes the same
+/// parameters.
+class ValueListenableBuilder6<A, B, C, D, E, F> extends StatelessWidget {
+  const ValueListenableBuilder6({
+    super.key,
+    required this.source1,
+    required this.source2,
+    required this.source3,
+    required this.source4,
+    required this.source5,
+    required this.source6,
+    required this.builder,
+    this.child,
+  });
+
+  final ValueListenable<A> source1;
+  final ValueListenable<B> source2;
+  final ValueListenable<C> source3;
+  final ValueListenable<D> source4;
+  final ValueListenable<E> source5;
+  final ValueListenable<F> source6;
+
+  /// Builds with the sources' current values. [child] is passed through
+  /// unchanged, for a subtree that doesn't depend on the values.
+  final Widget Function(
+    BuildContext context,
+    A value1,
+    B value2,
+    C value3,
+    D value4,
+    E value5,
+    F value6,
+    Widget? child,
+  )
+  builder;
+
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => GatedListenablesBuilder(
+    listenables: [source1, source2, source3, source4, source5, source6],
+    visible: VisibilityScope.alwaysVisible,
+    builder:
+        (context) => builder(
+          context,
+          source1.value,
+          source2.value,
+          source3.value,
+          source4.value,
+          source5.value,
+          source6.value,
+          child,
+        ),
+  );
+}
+
+/// Rebuilds when any of 7 [ValueListenable]s changes, like Flutter's
+/// [ValueListenableBuilder] does for one.
+///
+/// Not gated: it listens all the time, whether or not its page is on screen,
+/// exactly like [ValueListenableBuilder]. To stop listening while the page is
+/// hidden, use [GatedValueListenableBuilder7], which takes the same
+/// parameters.
+class ValueListenableBuilder7<A, B, C, D, E, F, G> extends StatelessWidget {
+  const ValueListenableBuilder7({
+    super.key,
+    required this.source1,
+    required this.source2,
+    required this.source3,
+    required this.source4,
+    required this.source5,
+    required this.source6,
+    required this.source7,
+    required this.builder,
+    this.child,
+  });
+
+  final ValueListenable<A> source1;
+  final ValueListenable<B> source2;
+  final ValueListenable<C> source3;
+  final ValueListenable<D> source4;
+  final ValueListenable<E> source5;
+  final ValueListenable<F> source6;
+  final ValueListenable<G> source7;
+
+  /// Builds with the sources' current values. [child] is passed through
+  /// unchanged, for a subtree that doesn't depend on the values.
+  final Widget Function(
+    BuildContext context,
+    A value1,
+    B value2,
+    C value3,
+    D value4,
+    E value5,
+    F value6,
+    G value7,
+    Widget? child,
+  )
+  builder;
+
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => GatedListenablesBuilder(
+    listenables: [
+      source1,
+      source2,
+      source3,
+      source4,
+      source5,
+      source6,
+      source7,
+    ],
+    visible: VisibilityScope.alwaysVisible,
+    builder:
+        (context) => builder(
+          context,
+          source1.value,
+          source2.value,
+          source3.value,
+          source4.value,
+          source5.value,
+          source6.value,
+          source7.value,
+          child,
+        ),
+  );
+}
+
+/// Rebuilds when any of 8 [ValueListenable]s changes, like Flutter's
+/// [ValueListenableBuilder] does for one.
+///
+/// Not gated: it listens all the time, whether or not its page is on screen,
+/// exactly like [ValueListenableBuilder]. To stop listening while the page is
+/// hidden, use [GatedValueListenableBuilder8], which takes the same
+/// parameters.
+class ValueListenableBuilder8<A, B, C, D, E, F, G, H> extends StatelessWidget {
+  const ValueListenableBuilder8({
+    super.key,
+    required this.source1,
+    required this.source2,
+    required this.source3,
+    required this.source4,
+    required this.source5,
+    required this.source6,
+    required this.source7,
+    required this.source8,
+    required this.builder,
+    this.child,
+  });
+
+  final ValueListenable<A> source1;
+  final ValueListenable<B> source2;
+  final ValueListenable<C> source3;
+  final ValueListenable<D> source4;
+  final ValueListenable<E> source5;
+  final ValueListenable<F> source6;
+  final ValueListenable<G> source7;
+  final ValueListenable<H> source8;
+
+  /// Builds with the sources' current values. [child] is passed through
+  /// unchanged, for a subtree that doesn't depend on the values.
+  final Widget Function(
+    BuildContext context,
+    A value1,
+    B value2,
+    C value3,
+    D value4,
+    E value5,
+    F value6,
+    G value7,
+    H value8,
+    Widget? child,
+  )
+  builder;
+
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => GatedListenablesBuilder(
+    listenables: [
+      source1,
+      source2,
+      source3,
+      source4,
+      source5,
+      source6,
+      source7,
+      source8,
+    ],
+    visible: VisibilityScope.alwaysVisible,
+    builder:
+        (context) => builder(
+          context,
+          source1.value,
+          source2.value,
+          source3.value,
+          source4.value,
+          source5.value,
+          source6.value,
+          source7.value,
+          source8.value,
+          child,
+        ),
+  );
+}
+
+/// Rebuilds when any of 9 [ValueListenable]s changes, like Flutter's
+/// [ValueListenableBuilder] does for one.
+///
+/// Not gated: it listens all the time, whether or not its page is on screen,
+/// exactly like [ValueListenableBuilder]. To stop listening while the page is
+/// hidden, use [GatedValueListenableBuilder9], which takes the same
+/// parameters.
+class ValueListenableBuilder9<A, B, C, D, E, F, G, H, I>
+    extends StatelessWidget {
+  const ValueListenableBuilder9({
+    super.key,
+    required this.source1,
+    required this.source2,
+    required this.source3,
+    required this.source4,
+    required this.source5,
+    required this.source6,
+    required this.source7,
+    required this.source8,
+    required this.source9,
+    required this.builder,
+    this.child,
+  });
+
+  final ValueListenable<A> source1;
+  final ValueListenable<B> source2;
+  final ValueListenable<C> source3;
+  final ValueListenable<D> source4;
+  final ValueListenable<E> source5;
+  final ValueListenable<F> source6;
+  final ValueListenable<G> source7;
+  final ValueListenable<H> source8;
+  final ValueListenable<I> source9;
+
+  /// Builds with the sources' current values. [child] is passed through
+  /// unchanged, for a subtree that doesn't depend on the values.
+  final Widget Function(
+    BuildContext context,
+    A value1,
+    B value2,
+    C value3,
+    D value4,
+    E value5,
+    F value6,
+    G value7,
+    H value8,
+    I value9,
+    Widget? child,
+  )
+  builder;
+
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => GatedListenablesBuilder(
+    listenables: [
+      source1,
+      source2,
+      source3,
+      source4,
+      source5,
+      source6,
+      source7,
+      source8,
+      source9,
+    ],
+    visible: VisibilityScope.alwaysVisible,
+    builder:
+        (context) => builder(
+          context,
+          source1.value,
+          source2.value,
+          source3.value,
+          source4.value,
+          source5.value,
+          source6.value,
+          source7.value,
+          source8.value,
+          source9.value,
+          child,
+        ),
+  );
+}
+
+/// Rebuilds when any of 10 [ValueListenable]s changes, like Flutter's
+/// [ValueListenableBuilder] does for one.
+///
+/// Not gated: it listens all the time, whether or not its page is on screen,
+/// exactly like [ValueListenableBuilder]. To stop listening while the page is
+/// hidden, use [GatedValueListenableBuilder10], which takes the same
+/// parameters.
+class ValueListenableBuilder10<A, B, C, D, E, F, G, H, I, J>
+    extends StatelessWidget {
+  const ValueListenableBuilder10({
+    super.key,
+    required this.source1,
+    required this.source2,
+    required this.source3,
+    required this.source4,
+    required this.source5,
+    required this.source6,
+    required this.source7,
+    required this.source8,
+    required this.source9,
+    required this.source10,
+    required this.builder,
+    this.child,
+  });
+
+  final ValueListenable<A> source1;
+  final ValueListenable<B> source2;
+  final ValueListenable<C> source3;
+  final ValueListenable<D> source4;
+  final ValueListenable<E> source5;
+  final ValueListenable<F> source6;
+  final ValueListenable<G> source7;
+  final ValueListenable<H> source8;
+  final ValueListenable<I> source9;
+  final ValueListenable<J> source10;
+
+  /// Builds with the sources' current values. [child] is passed through
+  /// unchanged, for a subtree that doesn't depend on the values.
+  final Widget Function(
+    BuildContext context,
+    A value1,
+    B value2,
+    C value3,
+    D value4,
+    E value5,
+    F value6,
+    G value7,
+    H value8,
+    I value9,
+    J value10,
+    Widget? child,
+  )
+  builder;
+
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => GatedListenablesBuilder(
+    listenables: [
+      source1,
+      source2,
+      source3,
+      source4,
+      source5,
+      source6,
+      source7,
+      source8,
+      source9,
+      source10,
+    ],
+    visible: VisibilityScope.alwaysVisible,
+    builder:
+        (context) => builder(
+          context,
+          source1.value,
+          source2.value,
+          source3.value,
+          source4.value,
+          source5.value,
+          source6.value,
+          source7.value,
+          source8.value,
+          source9.value,
+          source10.value,
+          child,
+        ),
+  );
+}
+
+/// [ValueListenableBuilder2] gated by visibility, with the same parameters
+/// plus [visible].
+///
+/// By default it follows the nearest `VisibilityScope`; pass [visible] to use
+/// another gate, or `VisibilityScope.alwaysVisible` to turn gating off. While
+/// not visible it stops listening to the sources; when it becomes visible again
+/// it rebuilds once with their current values.
+///
+/// Shorter: `(source1, …, source2).build((value1, …) => …)`.
+class GatedValueListenableBuilder2<A, B> extends StatelessWidget {
+  const GatedValueListenableBuilder2({
     super.key,
     required this.source1,
     required this.source2,
@@ -46,17 +625,17 @@ class ValueListenableBuilder2<A, B> extends StatelessWidget {
   );
 }
 
-/// Rebuilds when any of 3 [ValueListenable]s changes, like
-/// [ValueListenableBuilder] does for one.
+/// [ValueListenableBuilder3] gated by visibility, with the same parameters
+/// plus [visible].
 ///
-/// Gated by visibility: by default it follows the nearest `VisibilityScope`;
-/// pass [visible] to use another gate, or `VisibilityScope.alwaysVisible` to
-/// turn gating off. While not visible it stops listening to the sources; when
-/// it becomes visible again it rebuilds once with their current values.
+/// By default it follows the nearest `VisibilityScope`; pass [visible] to use
+/// another gate, or `VisibilityScope.alwaysVisible` to turn gating off. While
+/// not visible it stops listening to the sources; when it becomes visible again
+/// it rebuilds once with their current values.
 ///
 /// Shorter: `(source1, …, source3).build((value1, …) => …)`.
-class ValueListenableBuilder3<A, B, C> extends StatelessWidget {
-  const ValueListenableBuilder3({
+class GatedValueListenableBuilder3<A, B, C> extends StatelessWidget {
+  const GatedValueListenableBuilder3({
     super.key,
     required this.source1,
     required this.source2,
@@ -102,17 +681,17 @@ class ValueListenableBuilder3<A, B, C> extends StatelessWidget {
   );
 }
 
-/// Rebuilds when any of 4 [ValueListenable]s changes, like
-/// [ValueListenableBuilder] does for one.
+/// [ValueListenableBuilder4] gated by visibility, with the same parameters
+/// plus [visible].
 ///
-/// Gated by visibility: by default it follows the nearest `VisibilityScope`;
-/// pass [visible] to use another gate, or `VisibilityScope.alwaysVisible` to
-/// turn gating off. While not visible it stops listening to the sources; when
-/// it becomes visible again it rebuilds once with their current values.
+/// By default it follows the nearest `VisibilityScope`; pass [visible] to use
+/// another gate, or `VisibilityScope.alwaysVisible` to turn gating off. While
+/// not visible it stops listening to the sources; when it becomes visible again
+/// it rebuilds once with their current values.
 ///
 /// Shorter: `(source1, …, source4).build((value1, …) => …)`.
-class ValueListenableBuilder4<A, B, C, D> extends StatelessWidget {
-  const ValueListenableBuilder4({
+class GatedValueListenableBuilder4<A, B, C, D> extends StatelessWidget {
+  const GatedValueListenableBuilder4({
     super.key,
     required this.source1,
     required this.source2,
@@ -162,17 +741,17 @@ class ValueListenableBuilder4<A, B, C, D> extends StatelessWidget {
   );
 }
 
-/// Rebuilds when any of 5 [ValueListenable]s changes, like
-/// [ValueListenableBuilder] does for one.
+/// [ValueListenableBuilder5] gated by visibility, with the same parameters
+/// plus [visible].
 ///
-/// Gated by visibility: by default it follows the nearest `VisibilityScope`;
-/// pass [visible] to use another gate, or `VisibilityScope.alwaysVisible` to
-/// turn gating off. While not visible it stops listening to the sources; when
-/// it becomes visible again it rebuilds once with their current values.
+/// By default it follows the nearest `VisibilityScope`; pass [visible] to use
+/// another gate, or `VisibilityScope.alwaysVisible` to turn gating off. While
+/// not visible it stops listening to the sources; when it becomes visible again
+/// it rebuilds once with their current values.
 ///
 /// Shorter: `(source1, …, source5).build((value1, …) => …)`.
-class ValueListenableBuilder5<A, B, C, D, E> extends StatelessWidget {
-  const ValueListenableBuilder5({
+class GatedValueListenableBuilder5<A, B, C, D, E> extends StatelessWidget {
+  const GatedValueListenableBuilder5({
     super.key,
     required this.source1,
     required this.source2,
@@ -226,17 +805,17 @@ class ValueListenableBuilder5<A, B, C, D, E> extends StatelessWidget {
   );
 }
 
-/// Rebuilds when any of 6 [ValueListenable]s changes, like
-/// [ValueListenableBuilder] does for one.
+/// [ValueListenableBuilder6] gated by visibility, with the same parameters
+/// plus [visible].
 ///
-/// Gated by visibility: by default it follows the nearest `VisibilityScope`;
-/// pass [visible] to use another gate, or `VisibilityScope.alwaysVisible` to
-/// turn gating off. While not visible it stops listening to the sources; when
-/// it becomes visible again it rebuilds once with their current values.
+/// By default it follows the nearest `VisibilityScope`; pass [visible] to use
+/// another gate, or `VisibilityScope.alwaysVisible` to turn gating off. While
+/// not visible it stops listening to the sources; when it becomes visible again
+/// it rebuilds once with their current values.
 ///
 /// Shorter: `(source1, …, source6).build((value1, …) => …)`.
-class ValueListenableBuilder6<A, B, C, D, E, F> extends StatelessWidget {
-  const ValueListenableBuilder6({
+class GatedValueListenableBuilder6<A, B, C, D, E, F> extends StatelessWidget {
+  const GatedValueListenableBuilder6({
     super.key,
     required this.source1,
     required this.source2,
@@ -294,17 +873,18 @@ class ValueListenableBuilder6<A, B, C, D, E, F> extends StatelessWidget {
   );
 }
 
-/// Rebuilds when any of 7 [ValueListenable]s changes, like
-/// [ValueListenableBuilder] does for one.
+/// [ValueListenableBuilder7] gated by visibility, with the same parameters
+/// plus [visible].
 ///
-/// Gated by visibility: by default it follows the nearest `VisibilityScope`;
-/// pass [visible] to use another gate, or `VisibilityScope.alwaysVisible` to
-/// turn gating off. While not visible it stops listening to the sources; when
-/// it becomes visible again it rebuilds once with their current values.
+/// By default it follows the nearest `VisibilityScope`; pass [visible] to use
+/// another gate, or `VisibilityScope.alwaysVisible` to turn gating off. While
+/// not visible it stops listening to the sources; when it becomes visible again
+/// it rebuilds once with their current values.
 ///
 /// Shorter: `(source1, …, source7).build((value1, …) => …)`.
-class ValueListenableBuilder7<A, B, C, D, E, F, G> extends StatelessWidget {
-  const ValueListenableBuilder7({
+class GatedValueListenableBuilder7<A, B, C, D, E, F, G>
+    extends StatelessWidget {
+  const GatedValueListenableBuilder7({
     super.key,
     required this.source1,
     required this.source2,
@@ -374,17 +954,18 @@ class ValueListenableBuilder7<A, B, C, D, E, F, G> extends StatelessWidget {
   );
 }
 
-/// Rebuilds when any of 8 [ValueListenable]s changes, like
-/// [ValueListenableBuilder] does for one.
+/// [ValueListenableBuilder8] gated by visibility, with the same parameters
+/// plus [visible].
 ///
-/// Gated by visibility: by default it follows the nearest `VisibilityScope`;
-/// pass [visible] to use another gate, or `VisibilityScope.alwaysVisible` to
-/// turn gating off. While not visible it stops listening to the sources; when
-/// it becomes visible again it rebuilds once with their current values.
+/// By default it follows the nearest `VisibilityScope`; pass [visible] to use
+/// another gate, or `VisibilityScope.alwaysVisible` to turn gating off. While
+/// not visible it stops listening to the sources; when it becomes visible again
+/// it rebuilds once with their current values.
 ///
 /// Shorter: `(source1, …, source8).build((value1, …) => …)`.
-class ValueListenableBuilder8<A, B, C, D, E, F, G, H> extends StatelessWidget {
-  const ValueListenableBuilder8({
+class GatedValueListenableBuilder8<A, B, C, D, E, F, G, H>
+    extends StatelessWidget {
+  const GatedValueListenableBuilder8({
     super.key,
     required this.source1,
     required this.source2,
@@ -459,18 +1040,18 @@ class ValueListenableBuilder8<A, B, C, D, E, F, G, H> extends StatelessWidget {
   );
 }
 
-/// Rebuilds when any of 9 [ValueListenable]s changes, like
-/// [ValueListenableBuilder] does for one.
+/// [ValueListenableBuilder9] gated by visibility, with the same parameters
+/// plus [visible].
 ///
-/// Gated by visibility: by default it follows the nearest `VisibilityScope`;
-/// pass [visible] to use another gate, or `VisibilityScope.alwaysVisible` to
-/// turn gating off. While not visible it stops listening to the sources; when
-/// it becomes visible again it rebuilds once with their current values.
+/// By default it follows the nearest `VisibilityScope`; pass [visible] to use
+/// another gate, or `VisibilityScope.alwaysVisible` to turn gating off. While
+/// not visible it stops listening to the sources; when it becomes visible again
+/// it rebuilds once with their current values.
 ///
 /// Shorter: `(source1, …, source9).build((value1, …) => …)`.
-class ValueListenableBuilder9<A, B, C, D, E, F, G, H, I>
+class GatedValueListenableBuilder9<A, B, C, D, E, F, G, H, I>
     extends StatelessWidget {
-  const ValueListenableBuilder9({
+  const GatedValueListenableBuilder9({
     super.key,
     required this.source1,
     required this.source2,
@@ -550,18 +1131,18 @@ class ValueListenableBuilder9<A, B, C, D, E, F, G, H, I>
   );
 }
 
-/// Rebuilds when any of 10 [ValueListenable]s changes, like
-/// [ValueListenableBuilder] does for one.
+/// [ValueListenableBuilder10] gated by visibility, with the same parameters
+/// plus [visible].
 ///
-/// Gated by visibility: by default it follows the nearest `VisibilityScope`;
-/// pass [visible] to use another gate, or `VisibilityScope.alwaysVisible` to
-/// turn gating off. While not visible it stops listening to the sources; when
-/// it becomes visible again it rebuilds once with their current values.
+/// By default it follows the nearest `VisibilityScope`; pass [visible] to use
+/// another gate, or `VisibilityScope.alwaysVisible` to turn gating off. While
+/// not visible it stops listening to the sources; when it becomes visible again
+/// it rebuilds once with their current values.
 ///
 /// Shorter: `(source1, …, source10).build((value1, …) => …)`.
-class ValueListenableBuilder10<A, B, C, D, E, F, G, H, I, J>
+class GatedValueListenableBuilder10<A, B, C, D, E, F, G, H, I, J>
     extends StatelessWidget {
-  const ValueListenableBuilder10({
+  const GatedValueListenableBuilder10({
     super.key,
     required this.source1,
     required this.source2,
@@ -648,12 +1229,12 @@ class ValueListenableBuilder10<A, B, C, D, E, F, G, H, I, J>
 
 extension ValueListenableRecord2Extension<A, B>
     on (ValueListenable<A>, ValueListenable<B>) {
-  /// Shorthand for [ValueListenableBuilder2] over the 2 listenables in this
-  /// record.
+  /// Shorthand for [GatedValueListenableBuilder2] over the 2 listenables in
+  /// this record.
   Widget build(
     Widget Function(A value1, B value2) builder, {
     ValueListenable<bool>? visible,
-  }) => ValueListenableBuilder2(
+  }) => GatedValueListenableBuilder2(
     source1: $1,
     source2: $2,
     visible: visible,
@@ -663,12 +1244,12 @@ extension ValueListenableRecord2Extension<A, B>
 
 extension ValueListenableRecord3Extension<A, B, C>
     on (ValueListenable<A>, ValueListenable<B>, ValueListenable<C>) {
-  /// Shorthand for [ValueListenableBuilder3] over the 3 listenables in this
-  /// record.
+  /// Shorthand for [GatedValueListenableBuilder3] over the 3 listenables in
+  /// this record.
   Widget build(
     Widget Function(A value1, B value2, C value3) builder, {
     ValueListenable<bool>? visible,
-  }) => ValueListenableBuilder3(
+  }) => GatedValueListenableBuilder3(
     source1: $1,
     source2: $2,
     source3: $3,
@@ -685,12 +1266,12 @@ extension ValueListenableRecord4Extension<A, B, C, D>
           ValueListenable<C>,
           ValueListenable<D>,
         ) {
-  /// Shorthand for [ValueListenableBuilder4] over the 4 listenables in this
-  /// record.
+  /// Shorthand for [GatedValueListenableBuilder4] over the 4 listenables in
+  /// this record.
   Widget build(
     Widget Function(A value1, B value2, C value3, D value4) builder, {
     ValueListenable<bool>? visible,
-  }) => ValueListenableBuilder4(
+  }) => GatedValueListenableBuilder4(
     source1: $1,
     source2: $2,
     source3: $3,
@@ -711,12 +1292,12 @@ extension ValueListenableRecord5Extension<A, B, C, D, E>
           ValueListenable<D>,
           ValueListenable<E>,
         ) {
-  /// Shorthand for [ValueListenableBuilder5] over the 5 listenables in this
-  /// record.
+  /// Shorthand for [GatedValueListenableBuilder5] over the 5 listenables in
+  /// this record.
   Widget build(
     Widget Function(A value1, B value2, C value3, D value4, E value5) builder, {
     ValueListenable<bool>? visible,
-  }) => ValueListenableBuilder5(
+  }) => GatedValueListenableBuilder5(
     source1: $1,
     source2: $2,
     source3: $3,
@@ -739,13 +1320,13 @@ extension ValueListenableRecord6Extension<A, B, C, D, E, F>
           ValueListenable<E>,
           ValueListenable<F>,
         ) {
-  /// Shorthand for [ValueListenableBuilder6] over the 6 listenables in this
-  /// record.
+  /// Shorthand for [GatedValueListenableBuilder6] over the 6 listenables in
+  /// this record.
   Widget build(
     Widget Function(A value1, B value2, C value3, D value4, E value5, F value6)
     builder, {
     ValueListenable<bool>? visible,
-  }) => ValueListenableBuilder6(
+  }) => GatedValueListenableBuilder6(
     source1: $1,
     source2: $2,
     source3: $3,
@@ -770,8 +1351,8 @@ extension ValueListenableRecord7Extension<A, B, C, D, E, F, G>
           ValueListenable<F>,
           ValueListenable<G>,
         ) {
-  /// Shorthand for [ValueListenableBuilder7] over the 7 listenables in this
-  /// record.
+  /// Shorthand for [GatedValueListenableBuilder7] over the 7 listenables in
+  /// this record.
   Widget build(
     Widget Function(
       A value1,
@@ -784,7 +1365,7 @@ extension ValueListenableRecord7Extension<A, B, C, D, E, F, G>
     )
     builder, {
     ValueListenable<bool>? visible,
-  }) => ValueListenableBuilder7(
+  }) => GatedValueListenableBuilder7(
     source1: $1,
     source2: $2,
     source3: $3,
@@ -811,8 +1392,8 @@ extension ValueListenableRecord8Extension<A, B, C, D, E, F, G, H>
           ValueListenable<G>,
           ValueListenable<H>,
         ) {
-  /// Shorthand for [ValueListenableBuilder8] over the 8 listenables in this
-  /// record.
+  /// Shorthand for [GatedValueListenableBuilder8] over the 8 listenables in
+  /// this record.
   Widget build(
     Widget Function(
       A value1,
@@ -826,7 +1407,7 @@ extension ValueListenableRecord8Extension<A, B, C, D, E, F, G, H>
     )
     builder, {
     ValueListenable<bool>? visible,
-  }) => ValueListenableBuilder8(
+  }) => GatedValueListenableBuilder8(
     source1: $1,
     source2: $2,
     source3: $3,
@@ -874,8 +1455,8 @@ extension ValueListenableRecord9Extension<A, B, C, D, E, F, G, H, I>
           ValueListenable<H>,
           ValueListenable<I>,
         ) {
-  /// Shorthand for [ValueListenableBuilder9] over the 9 listenables in this
-  /// record.
+  /// Shorthand for [GatedValueListenableBuilder9] over the 9 listenables in
+  /// this record.
   Widget build(
     Widget Function(
       A value1,
@@ -890,7 +1471,7 @@ extension ValueListenableRecord9Extension<A, B, C, D, E, F, G, H, I>
     )
     builder, {
     ValueListenable<bool>? visible,
-  }) => ValueListenableBuilder9(
+  }) => GatedValueListenableBuilder9(
     source1: $1,
     source2: $2,
     source3: $3,
@@ -942,8 +1523,8 @@ extension ValueListenableRecord10Extension<A, B, C, D, E, F, G, H, I, J>
           ValueListenable<I>,
           ValueListenable<J>,
         ) {
-  /// Shorthand for [ValueListenableBuilder10] over the 10 listenables in this
-  /// record.
+  /// Shorthand for [GatedValueListenableBuilder10] over the 10 listenables in
+  /// this record.
   Widget build(
     Widget Function(
       A value1,
@@ -959,7 +1540,7 @@ extension ValueListenableRecord10Extension<A, B, C, D, E, F, G, H, I, J>
     )
     builder, {
     ValueListenable<bool>? visible,
-  }) => ValueListenableBuilder10(
+  }) => GatedValueListenableBuilder10(
     source1: $1,
     source2: $2,
     source3: $3,

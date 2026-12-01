@@ -350,20 +350,85 @@ void main() {
       expect(source.listened, isTrue);
     });
 
-    testWidgets('multi-source builders are gated too', (tester) async {
+    testWidgets('GatedValueListenableBuilder2 … are gated', (tester) async {
       final other = _Source(0);
       await tester.pumpWidget(
         app(
-          () => ValueListenableBuilder2<int, int>(
+          () => GatedValueListenableBuilder2<int, int>(
             source1: source,
             source2: other,
-            builder: (_, a, b, _) => Text('$a$b'),
+            builder: (_, a, b, _) => counted(a + b),
           ),
         ),
       );
       selected.value = false;
       expect(source.listened, isFalse);
       expect(other.listened, isFalse);
+      await tester.pump();
+      builds = 0;
+
+      other.value = 5;
+      await tester.pump();
+      expect(builds, 0, reason: 'no rebuild while hidden');
+
+      selected.value = true;
+      await tester.pump();
+      expect(builds, 1, reason: 'one rebuild on becoming visible');
+      expect(find.text('5'), findsOneWidget);
+    });
+
+    testWidgets('GatedValueListenableBuilder2 takes visible:', (tester) async {
+      final other = _Source(0);
+      await tester.pumpWidget(
+        app(
+          () => GatedValueListenableBuilder2<int, int>(
+            source1: source,
+            source2: other,
+            visible: VisibilityScope.alwaysVisible,
+            builder: (_, a, b, _) => counted(a + b),
+          ),
+        ),
+      );
+      selected.value = false;
+      expect(source.listened, isTrue);
+      expect(other.listened, isTrue);
+    });
+
+    testWidgets('(a, b).build is gated, like GatedValueListenableBuilder2', (
+      tester,
+    ) async {
+      final other = _Source(0);
+      await tester.pumpWidget(
+        app(() => (source, other).build((a, b) => counted(a + b))),
+      );
+      expect(source.listened, isTrue);
+      selected.value = false;
+      expect(source.listened, isFalse);
+      expect(other.listened, isFalse);
+    });
+
+    testWidgets('ValueListenableBuilder2 … are not gated: they keep listening '
+        'and rebuilding while hidden, like Flutter\'s', (tester) async {
+      final other = _Source(0);
+      await tester.pumpWidget(
+        app(
+          () => ValueListenableBuilder2<int, int>(
+            source1: source,
+            source2: other,
+            builder: (_, a, b, _) => counted(a + b),
+          ),
+        ),
+      );
+      selected.value = false;
+      await tester.pump();
+      expect(source.listened, isTrue);
+      expect(other.listened, isTrue);
+      builds = 0;
+
+      other.value = 3;
+      await tester.pump();
+      expect(builds, 1, reason: 'rebuilds even though hidden');
+      expect(find.text('3'), findsOneWidget);
     });
 
     testWidgets('visible: overrides the scope', (tester) async {

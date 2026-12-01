@@ -4,6 +4,8 @@
 
 单个源一开始只有 `.build` 简写，没有对应的类，是漏掉的，不是有意不做（2026-12-02 补上）。按同一个原则补了 `GatedValueListenableBuilder<T>`：参数和 Flutter 自带的 `ValueListenableBuilder` 一模一样（`valueListenable`、`builder: (context, value, child)`、`child`），只多一个可选的 `visible:`，从 `ValueListenableBuilder` 换过来只改类名。不叫 `ValueListenableBuilder1`，因为那样参数要叫 `source1`，和 Flutter 自带的对不上，替换时要连参数名一起改。`Gated` 前缀和 `GatedStreamBuilder`、`GatedNotifier` 一致。单源的 `.build` 现在就是它的简写。
 
+同一天又把多源的也分成两套：`ValueListenableBuilder2~10` 不带门控，带门控的叫 `GatedValueListenableBuilder2~10`，`(a, b).build` 是后者的简写。原因见 [ADR 0004](0004-gated-builders-are-named-gated.md)。
+
 ## Considered Options
 
 - **只用 record 写法，去掉按个数写死的类**：同一件事只有一种写法，元数也只需要在 extension 上维护。被否决，因为这类写法对没见过的人不直观，类的具名参数更好读。
@@ -12,4 +14,4 @@
 ## Consequences
 
 - 同一件事会有两到三种写法，元数也要在类和 extension 两边各维护到 10。
-- 门控参数 `visible:` 要在类和 `.build` 上各加一份。
+- 门控参数 `visible:` 要在带门控的类（`Gated…`）和 `.build` 上各加一份。

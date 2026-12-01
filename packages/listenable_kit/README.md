@@ -2,8 +2,8 @@
 
 [![pub package](https://img.shields.io/pub/v/listenable_kit.svg)](https://pub.dev/packages/listenable_kit)
 
-Tools for Flutter's `ValueNotifier` / `ValueListenable` — gated builders,
-multi-source builders, lazy computed values, a listenable `List` — and **visibility
+Tools for Flutter's `ValueNotifier` / `ValueListenable` — multi-source
+builders, lazy computed values, a listenable `List` — and **visibility
 gating**: widgets stop listening while their page is off screen, the way
 LiveData only delivers to active observers.
 
@@ -73,7 +73,7 @@ shows again, the builder rebuilds once with the current values.
 
 Wrap each child of a container that keeps several pages built but shows one at
 a time. Everything inside reads it through `VisibilityScope.of(context)`;
-the builders in this package do that for you.
+the gated builders in this package do that for you.
 
 A subtree is **visible** when all of these hold:
 
@@ -177,7 +177,7 @@ popping it shows the page below again from the first frame.
 A side effect: anything else that turns `TickerMode` off hides the subtree
 too — an unselected tab of `CupertinoTabScaffold`, or
 `Visibility(visible: false, maintainState: true)`. To treat such a subtree as
-visible anyway, pass `visible:` to the builders inside it.
+visible anyway, pass `visible:` to the gated builders inside it.
 
 Outside any scope, `VisibilityScope.of` returns
 `VisibilityScope.alwaysVisible`, so builders work like plain ones.
@@ -196,24 +196,22 @@ to ignore it.
 
 ## Builders
 
-### `GatedValueListenableBuilder`
+There are two sets, and the only difference is gating:
 
-Flutter's own `ValueListenableBuilder` plus gating, with exactly the same
-parameters. Switching from `ValueListenableBuilder` only changes the class
-name:
+| | Not gated (always listening) | Gated (stops listening while hidden) |
+|---|---|---|
+| 1 listenable | Flutter's own `ValueListenableBuilder` | `GatedValueListenableBuilder` |
+| 2 to 10 | `ValueListenableBuilder2` … `ValueListenableBuilder10` | `GatedValueListenableBuilder2` … `GatedValueListenableBuilder10` |
 
-```dart
-GatedValueListenableBuilder<int>(
-  valueListenable: vm.counter,
-  builder: (context, count, child) {
-    return Text('$count');
-  },
-)
-```
+Only the names with `Gated` are gated. The two widgets in a row take the same
+parameters, the gated one plus an optional `visible:`, so switching from left
+to right only changes the class name.
 
-### `ValueListenableBuilder2` … `ValueListenableBuilder10`
+### Several listenables: `ValueListenableBuilder2` … `ValueListenableBuilder10`
 
-The same for 2 to 10 listenables, gated as well:
+Flutter's own `ValueListenableBuilder` listens to one listenable. These listen
+to 2 to 10 and rebuild when any of them changes. Like Flutter's own, they are
+not gated:
 
 ```dart
 ValueListenableBuilder2<User, Settings>(
@@ -225,23 +223,48 @@ ValueListenableBuilder2<User, Settings>(
 )
 ```
 
+### Gated: `GatedValueListenableBuilder`, `GatedValueListenableBuilder2` … `10`
+
+These stop listening while the page is off screen. Switching from the ungated
+version only changes the class name:
+
+```dart
+// One listenable: the parameters of Flutter's ValueListenableBuilder
+GatedValueListenableBuilder<int>(
+  valueListenable: vm.counter,
+  builder: (context, count, child) {
+    return Text('$count');
+  },
+)
+
+// Two: the parameters of ValueListenableBuilder2
+GatedValueListenableBuilder2<User, Settings>(
+  source1: vm.user,
+  source2: vm.settings,
+  builder: (context, user, settings, child) {
+    return ProfileHeader(user, settings);
+  },
+)
+```
+
 ### Shorthand (optional)
 
-Both have a shorter form that does exactly the same; the callback gets just the
-values, with no `context` or `child`. If it's unfamiliar, use the widgets
-above.
+The gated widgets have a shorter form that does exactly the same; the callback
+gets just the values, with no `context` or `child`. If it's unfamiliar, use
+the widgets above.
 
 ```dart
 // Same as GatedValueListenableBuilder
 vm.counter.build((count) => Text('$count'))
 
-// Same as ValueListenableBuilder2: put the listenables in a record
+// Same as GatedValueListenableBuilder2: put the listenables in a record
 (vm.user, vm.settings).build((user, settings) => ProfileHeader(user, settings))
 ```
 
 ### Gating: what it is and isn't
 
-Every builder above follows the nearest `VisibilityScope`:
+Every gated builder (the ones named `Gated`, and their shorthands) follows the
+nearest `VisibilityScope`:
 
 - **While hidden** it stops listening to its sources and doesn't rebuild. The
   screen keeps showing the last values.
@@ -267,7 +290,9 @@ GatedValueListenableBuilder<int>(
 )
 ```
 
-Flutter's own `ValueListenableBuilder` is untouched and never gated.
+Flutter's own `ValueListenableBuilder` and this package's
+`ValueListenableBuilder2` … `10` are not gated; they listen whether or not the
+page is on screen.
 
 ### `GatedStreamBuilder`
 

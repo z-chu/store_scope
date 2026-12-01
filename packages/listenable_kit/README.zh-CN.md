@@ -2,7 +2,7 @@
 
 [![pub package](https://img.shields.io/pub/v/listenable_kit.svg)](https://pub.dev/packages/listenable_kit)
 
-给 Flutter 的 `ValueNotifier` / `ValueListenable` 用的一组工具：带门控的 builder、多源 builder、惰性计算值、可监听的 `List`。另外还有**按可见性门控**：页面不在屏幕上时，widget 会停止监听，类似 LiveData 只给活跃的观察者发数据。
+给 Flutter 的 `ValueNotifier` / `ValueListenable` 用的一组工具：多源 builder、惰性计算值、可监听的 `List`。另外还有**按可见性门控**：页面不在屏幕上时，widget 会停止监听，类似 LiveData 只给活跃的观察者发数据。
 
 - 判断「被别的页面盖住」用的是 Flutter 自己的 `TickerMode`，不需要注册路由观察者。
 - 适用于任何容器：`IndexedStack`、`TabBarView`、`PageView`，或者你自己写的容器。
@@ -61,7 +61,7 @@ GatedValueListenableBuilder<List<HoldingRow>>(
 
 ### `VisibilityScope`
 
-有些容器会让几个页面同时留在 widget 树里，但一次只显示一个。给这种容器的每个子页面包一层 `VisibilityScope`。子树里的任何地方都能通过 `VisibilityScope.of(context)` 读到它，本包里的 builder 会自动去读。
+有些容器会让几个页面同时留在 widget 树里，但一次只显示一个。给这种容器的每个子页面包一层 `VisibilityScope`。子树里的任何地方都能通过 `VisibilityScope.of(context)` 读到它，本包里带门控的 builder 会自动去读。
 
 一个子树在同时满足下面几条时算**可见**：
 
@@ -151,7 +151,7 @@ PageView(
 
 **为什么不需要注册任何东西。** 当一个路由被不透明的路由完全盖住时，Flutter 的 `Overlay` 会把它的 `TickerMode` 关掉，看不见的页面就是这样停掉动画的。`VisibilityScope` 读的就是这个信号，所以嵌套的 Navigator、各种路由库都能用，不需要 `NavigatorObserver`。dialog 和 bottom sheet 不是不透明的，后面的页面仍然算可见。push 一个新页面时，要等转场动画结束才算盖住；pop 时，下面的页面从第一帧起就恢复可见。
 
-有一个副作用：其他会关掉 `TickerMode` 的东西，也会让子树变成不可见，比如 `CupertinoTabScaffold` 里没选中的 tab，或者 `Visibility(visible: false, maintainState: true)`。如果想让这样的子树仍然算可见，就给里面的 builder 传 `visible:`。
+有一个副作用：其他会关掉 `TickerMode` 的东西，也会让子树变成不可见，比如 `CupertinoTabScaffold` 里没选中的 tab，或者 `Visibility(visible: false, maintainState: true)`。如果想让这样的子树仍然算可见，就给里面带门控的 builder 传 `visible:`。
 
 不在任何 scope 里时，`VisibilityScope.of` 返回 `VisibilityScope.alwaysVisible`，builder 的表现就和普通 builder 一样。
 
@@ -163,22 +163,18 @@ PageView(
 
 ## Builder
 
-### `GatedValueListenableBuilder`
+一共两套，区别只在门控：
 
-Flutter 自带的 `ValueListenableBuilder` 加上门控，参数完全一样。从 `ValueListenableBuilder` 换过来，只改类名：
+| | 不带门控（一直监听） | 带门控（看不见时停止监听） |
+|---|---|---|
+| 1 个 listenable | Flutter 自带的 `ValueListenableBuilder` | `GatedValueListenableBuilder` |
+| 2 到 10 个 | `ValueListenableBuilder2` … `ValueListenableBuilder10` | `GatedValueListenableBuilder2` … `GatedValueListenableBuilder10` |
 
-```dart
-GatedValueListenableBuilder<int>(
-  valueListenable: vm.counter,
-  builder: (context, count, child) {
-    return Text('$count');
-  },
-)
-```
+名字里有 `Gated` 的才带门控。同一行的两个组件参数一样，带门控的只多一个可选的 `visible:`，从左边换到右边只改类名。
 
-### `ValueListenableBuilder2` … `ValueListenableBuilder10`
+### 多个 listenable：`ValueListenableBuilder2` … `ValueListenableBuilder10`
 
-同时监听 2 到 10 个 listenable，同样带门控：
+Flutter 自带的 `ValueListenableBuilder` 只能监听一个。这几个可以同时监听 2 到 10 个，任何一个变了就重建。它们和 Flutter 自带的一样，不带门控：
 
 ```dart
 ValueListenableBuilder2<User, Settings>(
@@ -190,21 +186,44 @@ ValueListenableBuilder2<User, Settings>(
 )
 ```
 
+### 带门控：`GatedValueListenableBuilder`、`GatedValueListenableBuilder2` … `10`
+
+页面不在屏幕上时停止监听。从不带门控的版本换过来，只改类名：
+
+```dart
+// 1 个：参数和 Flutter 自带的 ValueListenableBuilder 一样
+GatedValueListenableBuilder<int>(
+  valueListenable: vm.counter,
+  builder: (context, count, child) {
+    return Text('$count');
+  },
+)
+
+// 2 个：参数和 ValueListenableBuilder2 一样
+GatedValueListenableBuilder2<User, Settings>(
+  source1: vm.user,
+  source2: vm.settings,
+  builder: (context, user, settings, child) {
+    return ProfileHeader(user, settings);
+  },
+)
+```
+
 ### 简写（可跳过）
 
-上面两种都有更短的写法，效果完全一样，回调里只拿到值、没有 `context` 和 `child`。不熟悉的话，直接用上面的组件就行。
+带门控的组件都有更短的写法，效果完全一样，回调里只拿到值、没有 `context` 和 `child`。不熟悉的话，直接用上面的组件就行。
 
 ```dart
 // 等价于 GatedValueListenableBuilder
 vm.counter.build((count) => Text('$count'))
 
-// 等价于 ValueListenableBuilder2：把几个 listenable 放进一个 record
+// 等价于 GatedValueListenableBuilder2：把几个 listenable 放进一个 record
 (vm.user, vm.settings).build((user, settings) => ProfileHeader(user, settings))
 ```
 
 ### 门控做什么、不做什么
 
-上面所有的 builder 都会跟随最近的 `VisibilityScope`：
+带门控的 builder（名字里有 `Gated` 的，以及它们的简写）都会跟随最近的 `VisibilityScope`：
 
 - **不可见时**，停止监听数据源，也不重建。屏幕上保持最后显示的值。
 - **重新可见时**，用数据源当前的值重建一次，不回放中间发生过的变化。就算期间什么都没变，也会重建这一次，因为它没在监听，无法知道有没有变。
@@ -223,7 +242,7 @@ GatedValueListenableBuilder<int>(
 )
 ```
 
-Flutter 自带的 `ValueListenableBuilder` 不受影响，永远不会被门控。
+Flutter 自带的 `ValueListenableBuilder` 和本包的 `ValueListenableBuilder2` … `10` 都不带门控，不管页面在不在屏上都一直监听。
 
 ### `GatedStreamBuilder`
 

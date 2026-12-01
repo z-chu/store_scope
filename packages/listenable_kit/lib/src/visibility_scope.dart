@@ -28,8 +28,11 @@ import 'app_foreground.dart';
 /// )
 /// ```
 ///
-/// Builders in this package (`.build`, `ValueListenableBuilder2` …) and
-/// `GatedStreamBuilder` follow the nearest scope automatically.
+/// The gated builders in this package (`GatedValueListenableBuilder`,
+/// `GatedValueListenableBuilder2` …, their `.build` shorthands and
+/// `GatedStreamBuilder`) follow the nearest scope automatically.
+/// `ValueListenableBuilder2` … don't; like Flutter's `ValueListenableBuilder`,
+/// they always listen.
 ///
 /// ## Timing
 ///
