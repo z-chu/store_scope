@@ -26,11 +26,10 @@ class UiStateNotifier<T> extends ValueNotifier<UiState<T>> {
 
   /// Decides whether an error means "the request was cancelled". Matching
   /// errors end [run] quietly instead of producing a [UiFailure]. Wire it once
-  /// at app start, for example with dio:
+  /// at app start with your HTTP client's cancellation error:
   ///
   /// ```dart
-  /// UiStateNotifier.cancellationTest =
-  ///     (e) => e is DioException && e.type == DioExceptionType.cancel;
+  /// UiStateNotifier.cancellationTest = (e) => e is MyCancelledException;
   /// ```
   static bool Function(Object error)? cancellationTest;
 

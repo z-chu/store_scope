@@ -29,14 +29,14 @@ class GatedNotifier<T> extends ChangeNotifier implements ValueListenable<T> {
     required ValueListenable<T> source,
     required ValueListenable<bool> visible,
   }) : _source = source,
-       _visible = visible,
-       _held = source.value;
+       _visible = visible;
 
   final ValueListenable<T> _source;
   final ValueListenable<bool> _visible;
 
-  /// The last value passed on downstream.
-  T _held;
+  /// The last value passed on downstream. Not read at construction, so a
+  /// lazy source isn't computed just because a gate was put on it.
+  late T _held;
 
   bool _isListening = false;
   bool _sourceAttached = false;
@@ -57,6 +57,7 @@ class GatedNotifier<T> extends ChangeNotifier implements ValueListenable<T> {
 
   void _onVisibleChanged() {
     if (_visible.value) {
+      if (_sourceAttached) return; // the gate notified without changing
       _attachSource();
       _held = _source.value;
       notifyListeners();

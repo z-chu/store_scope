@@ -190,6 +190,15 @@ class _VisibilityScopeState extends State<VisibilityScope> {
       'the life of the scope. Create it outside build (e.g. in a State or a '
       'view model).',
     );
+    // In release builds the assert is gone: follow the new listenable anyway
+    // rather than leaving the listener on the old one.
+    if (oldWidget.selected != widget.selected ||
+        oldWidget.currentIndex != widget.currentIndex) {
+      (oldWidget.selected ?? oldWidget.currentIndex!).removeListener(
+        _onSourceChanged,
+      );
+      _selection.addListener(_onSourceChanged);
+    }
     if (oldWidget.useAppForeground != widget.useAppForeground) {
       if (widget.useAppForeground) {
         AppForeground.instance.addListener(_onSourceChanged);
