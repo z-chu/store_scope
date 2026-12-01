@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="790" height="340" viewBox="0 0 790 340">
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B6472"/></marker>
+  <marker id="arrB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2F6FEB"/></marker>
+  <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#1F2937" flood-opacity="0.10"/></filter>
+</defs>
+<rect x="0.5" y="0.5" width="789" height="339" rx="18" fill="#F7F9FC" stroke="#E3E8EF"/>
+<text x="135" y="34" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="700" fill="#1F2937" text-anchor="middle" >① Page opens</text>
+<g>
+<rect x="80" y="46" width="110" height="170" rx="20" fill="#11182B" filter="url(#sh)"/>
+<rect x="87" y="62" width="96" height="142" rx="10" fill="#FFFFFF"/>
+<rect x="119.0" y="52" width="32" height="5" rx="2.5" fill="#3A4256"/>
+<rect x="92" y="82" width="14" height="14" rx="4" fill="#E6ECF5"/>
+<rect x="112" y="84" width="66" height="5" rx="2.5" fill="#E6ECF5"/>
+<rect x="112" y="92" width="39.6" height="4" rx="2" fill="#E6ECF5"/>
+<rect x="92" y="106" width="14" height="14" rx="4" fill="#E6ECF5"/>
+<rect x="112" y="108" width="66" height="5" rx="2.5" fill="#E6ECF5"/>
+<rect x="112" y="116" width="39.6" height="4" rx="2" fill="#E6ECF5"/>
+<rect x="92" y="130" width="14" height="14" rx="4" fill="#E6ECF5"/>
+<rect x="112" y="132" width="66" height="5" rx="2.5" fill="#E6ECF5"/>
+<rect x="112" y="140" width="39.6" height="4" rx="2" fill="#E6ECF5"/>
+<rect x="92" y="154" width="14" height="14" rx="4" fill="#E6ECF5"/>
+<rect x="112" y="156" width="66" height="5" rx="2.5" fill="#E6ECF5"/>
+<rect x="112" y="164" width="39.6" height="4" rx="2" fill="#E6ECF5"/>
+</g>
+<rect x="50" y="232" width="170" height="54" rx="12" fill="#FFFFFF" stroke="#2F6FEB" stroke-width="2"/>
+<text x="135" y="254" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700" fill="#2F6FEB" text-anchor="middle" >CounterVm</text>
+<text x="135" y="273" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="400" fill="#5B6472" text-anchor="middle" >created, init() runs</text>
+<line x1="240" y1="140" x2="290" y2="140" stroke="#5B6472" stroke-width="1.8" marker-end="url(#arr)"/>
+<text x="395" y="34" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="700" fill="#1F2937" text-anchor="middle" >② In use</text>
+<g>
+<rect x="340" y="46" width="110" height="170" rx="20" fill="#11182B" filter="url(#sh)"/>
+<rect x="347" y="62" width="96" height="142" rx="10" fill="#FFFFFF"/>
+<rect x="379.0" y="52" width="32" height="5" rx="2.5" fill="#3A4256"/>
+<rect x="352" y="82" width="14" height="14" rx="4" fill="#E6ECF5"/>
+<rect x="372" y="84" width="66" height="5" rx="2.5" fill="#E6ECF5"/>
+<rect x="372" y="92" width="39.6" height="4" rx="2" fill="#E6ECF5"/>
+<rect x="352" y="106" width="14" height="14" rx="4" fill="#E6ECF5"/>
+<rect x="372" y="108" width="66" height="5" rx="2.5" fill="#E6ECF5"/>
+<rect x="372" y="116" width="39.6" height="4" rx="2" fill="#E6ECF5"/>
+<rect x="352" y="130" width="14" height="14" rx="4" fill="#E6ECF5"/>
+<rect x="372" y="132" width="66" height="5" rx="2.5" fill="#E6ECF5"/>
+<rect x="372" y="140" width="39.6" height="4" rx="2" fill="#E6ECF5"/>
+<rect x="352" y="154" width="14" height="14" rx="4" fill="#E6ECF5"/>
+<rect x="372" y="156" width="66" height="5" rx="2.5" fill="#E6ECF5"/>
+<rect x="372" y="164" width="39.6" height="4" rx="2" fill="#E6ECF5"/>
+</g>
+<rect x="310" y="232" width="170" height="54" rx="12" fill="#FFFFFF" stroke="#2F6FEB" stroke-width="2"/>
+<text x="395" y="254" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700" fill="#2F6FEB" text-anchor="middle" >CounterVm</text>
+<text x="395" y="273" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="400" fill="#5B6472" text-anchor="middle" >the page reads and writes it</text>
+<line x1="500" y1="140" x2="550" y2="140" stroke="#5B6472" stroke-width="1.8" marker-end="url(#arr)"/>
+<text x="655" y="34" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="700" fill="#1F2937" text-anchor="middle" >③ Page closes</text>
+<g opacity="0.45">
+<rect x="600" y="46" width="110" height="170" rx="20" fill="#11182B" filter="url(#sh)"/>
+<rect x="607" y="62" width="96" height="142" rx="10" fill="#FFFFFF"/>
+<rect x="639.0" y="52" width="32" height="5" rx="2.5" fill="#3A4256"/>
+<rect x="612" y="82" width="14" height="14" rx="4" fill="#E6ECF5"/>
+<rect x="632" y="84" width="66" height="5" rx="2.5" fill="#E6ECF5"/>
+<rect x="632" y="92" width="39.6" height="4" rx="2" fill="#E6ECF5"/>
+<rect x="612" y="106" width="14" height="14" rx="4" fill="#E6ECF5"/>
+<rect x="632" y="108" width="66" height="5" rx="2.5" fill="#E6ECF5"/>
+<rect x="632" y="116" width="39.6" height="4" rx="2" fill="#E6ECF5"/>
+<rect x="612" y="130" width="14" height="14" rx="4" fill="#E6ECF5"/>
+<rect x="632" y="132" width="66" height="5" rx="2.5" fill="#E6ECF5"/>
+<rect x="632" y="140" width="39.6" height="4" rx="2" fill="#E6ECF5"/>
+<rect x="612" y="154" width="14" height="14" rx="4" fill="#E6ECF5"/>
+<rect x="632" y="156" width="66" height="5" rx="2.5" fill="#E6ECF5"/>
+<rect x="632" y="164" width="39.6" height="4" rx="2" fill="#E6ECF5"/>
+</g>
+<rect x="570" y="232" width="170" height="54" rx="12" fill="#F2F4F7" stroke="#98A2B3" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="655" y="254" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700" fill="#5B6472" text-anchor="middle" >CounterVm</text>
+<text x="655" y="273" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="400" fill="#5B6472" text-anchor="middle" >dispose() runs for you</text>
+<text x="395" y="322" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="400" fill="#5B6472" text-anchor="middle" >The view model comes and goes with its page; no dispose() in your State</text>
+</svg>

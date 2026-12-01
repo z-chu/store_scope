@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="730" height="350" viewBox="0 0 730 350">
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B6472"/></marker>
+  <marker id="arrB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2F6FEB"/></marker>
+  <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#1F2937" flood-opacity="0.10"/></filter>
+</defs>
+<rect x="0.5" y="0.5" width="729" height="349" rx="18" fill="#F7F9FC" stroke="#E3E8EF"/>
+<rect x="30" y="132" width="160" height="76" rx="14" fill="#FFFFFF" stroke="#98A2B3" stroke-width="2" filter="url(#sh)"/>
+<circle cx="60" cy="170" r="12" fill="none" stroke="#98A2B3" stroke-width="2.5" stroke-dasharray="4 3"/>
+<text x="86" y="165" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700" fill="#1F2937" text-anchor="start" >UiInitial</text>
+<text x="86" y="185" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="400" fill="#5B6472" text-anchor="start" >还没开始</text>
+<rect x="270" y="132" width="160" height="76" rx="14" fill="#FFFFFF" stroke="#E8833A" stroke-width="2" filter="url(#sh)"/>
+<circle cx="300" cy="170" r="12" fill="none" stroke="#F6D9C2" stroke-width="3"/><path d="M300 158 a12 12 0 0 1 12 12" fill="none" stroke="#E8833A" stroke-width="3" stroke-linecap="round"/>
+<text x="326" y="165" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700" fill="#1F2937" text-anchor="start" >UiLoading</text>
+<text x="326" y="185" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="400" fill="#5B6472" text-anchor="start" >加载中</text>
+<rect x="530" y="40" width="160" height="76" rx="14" fill="#FFFFFF" stroke="#22A06B" stroke-width="2" filter="url(#sh)"/>
+<circle cx="560" cy="78" r="13" fill="#22A06B"/><path d="M554 78 l4 5 l8 -10" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="586" y="73" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700" fill="#1F2937" text-anchor="start" >UiSuccess</text>
+<text x="586" y="93" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="400" fill="#5B6472" text-anchor="start" >成功</text>
+<rect x="530" y="224" width="160" height="76" rx="14" fill="#FFFFFF" stroke="#E5484D" stroke-width="2" filter="url(#sh)"/>
+<circle cx="560" cy="262" r="13" fill="#E5484D"/><path d="M555 257 l10 10 m0 -10 l-10 10" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+<text x="586" y="257" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="700" fill="#1F2937" text-anchor="start" >UiFailure</text>
+<text x="586" y="277" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="400" fill="#5B6472" text-anchor="start" >失败</text>
+<text x="700" y="140" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="600" fill="#22A06B" text-anchor="end" >数据在 value 里</text>
+<text x="700" y="322" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="600" fill="#E5484D" text-anchor="end" >错误在 error 里</text>
+<line x1="194" y1="170" x2="262" y2="170" stroke="#5B6472" stroke-width="1.8" marker-end="url(#arr)"/><text x="228.0" y="160" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="600" fill="#5B6472" text-anchor="middle" >run()</text>
+<line x1="434" y1="158" x2="522" y2="88" stroke="#5B6472" stroke-width="1.8" marker-end="url(#arr)"/>
+<text x="468" y="110" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="600" fill="#5B6472" text-anchor="middle" >完成</text>
+<line x1="434" y1="182" x2="522" y2="252" stroke="#5B6472" stroke-width="1.8" marker-end="url(#arr)"/>
+<text x="468" y="236" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="600" fill="#5B6472" text-anchor="middle" >出错</text>
+<path d="M530 280 C 420 330, 350 300, 350 216" fill="none" stroke="#E5484D" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arr)"/>
+<text x="420" y="318" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="600" fill="#E5484D" text-anchor="middle" >retry()</text>
+<path d="M530 60 C 420 10, 350 40, 350 124" fill="none" stroke="#5B6472" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arr)"/>
+<text x="400" y="26" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="600" fill="#5B6472" text-anchor="middle" >再次 run()，旧数据保留</text>
+</svg>

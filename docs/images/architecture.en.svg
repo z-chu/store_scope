@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="870" height="330" viewBox="0 0 870 330">
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B6472"/></marker>
+  <marker id="arrB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2F6FEB"/></marker>
+  <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#1F2937" flood-opacity="0.10"/></filter>
+</defs>
+<rect x="0.5" y="0.5" width="869" height="329" rx="18" fill="#F7F9FC" stroke="#E3E8EF"/>
+<g>
+<rect x="30" y="40" width="150" height="260" rx="20" fill="#11182B" filter="url(#sh)"/>
+<rect x="37" y="56" width="136" height="232" rx="10" fill="#FFFFFF"/>
+<rect x="89.0" y="46" width="32" height="5" rx="2.5" fill="#3A4256"/>
+<rect x="50" y="76" width="14" height="14" rx="4" fill="#E6ECF5"/>
+<rect x="70" y="78" width="90" height="5" rx="2.5" fill="#E6ECF5"/>
+<rect x="70" y="86" width="54.0" height="4" rx="2" fill="#E6ECF5"/>
+<rect x="50" y="102" width="14" height="14" rx="4" fill="#E6ECF5"/>
+<rect x="70" y="104" width="90" height="5" rx="2.5" fill="#E6ECF5"/>
+<rect x="70" y="112" width="54.0" height="4" rx="2" fill="#E6ECF5"/>
+<rect x="50" y="128" width="14" height="14" rx="4" fill="#E6ECF5"/>
+<rect x="70" y="130" width="90" height="5" rx="2.5" fill="#E6ECF5"/>
+<rect x="70" y="138" width="54.0" height="4" rx="2" fill="#E6ECF5"/>
+<rect x="50" y="154" width="14" height="14" rx="4" fill="#E6ECF5"/>
+<rect x="70" y="156" width="90" height="5" rx="2.5" fill="#E6ECF5"/>
+<rect x="70" y="164" width="54.0" height="4" rx="2" fill="#E6ECF5"/>
+<rect x="50" y="180" width="14" height="14" rx="4" fill="#E6ECF5"/>
+<rect x="70" y="182" width="90" height="5" rx="2.5" fill="#E6ECF5"/>
+<rect x="70" y="190" width="54.0" height="4" rx="2" fill="#E6ECF5"/>
+</g>
+<text x="105" y="30" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="700" fill="#1F2937" text-anchor="middle" >Page</text>
+<text x="105" y="252" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="600" fill="#2F6FEB" text-anchor="middle" >vm.x.build(…)</text>
+<rect x="310" y="40" width="300" height="260" rx="16" fill="#FFFFFF" stroke="#2F6FEB" stroke-width="2" filter="url(#sh)"/>
+<text x="330" y="74" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="20" font-weight="700" fill="#2F6FEB" text-anchor="start" >ViewModel</text>
+<text x="330" y="96" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="400" fill="#5B6472" text-anchor="start" >created and disposed by store_scope</text>
+<rect x="326" y="118" width="268" height="46" rx="10" fill="#F7F9FC" stroke="#E3E8EF"/>
+<rect x="326" y="118" width="5" height="46" rx="2.5" fill="#98A2B3"/>
+<text x="342" y="138" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="600" fill="#1F2937" text-anchor="start" >ValueNotifier</text>
+<text x="342" y="155" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="400" fill="#5B6472" text-anchor="start" >plain state</text>
+<g transform="translate(522.6,131)"><rect x="0" y="0" width="59.4" height="20" rx="10.0" fill="#98A2B3"/><text x="29.7" y="13" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="600" fill="#FFFFFF" text-anchor="middle" >Flutter</text></g>
+<rect x="326" y="176" width="268" height="46" rx="10" fill="#F7F9FC" stroke="#E3E8EF"/>
+<rect x="326" y="176" width="5" height="46" rx="2.5" fill="#E8833A"/>
+<text x="342" y="196" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="600" fill="#1F2937" text-anchor="start" >UiStateNotifier</text>
+<text x="342" y="213" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="400" fill="#5B6472" text-anchor="start" >request state</text>
+<g transform="translate(516.4,189)"><rect x="0" y="0" width="65.6" height="20" rx="10.0" fill="#E8833A"/><text x="32.8" y="13" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="600" fill="#FFFFFF" text-anchor="middle" >ui_state</text></g>
+<rect x="326" y="234" width="268" height="46" rx="10" fill="#F7F9FC" stroke="#E3E8EF"/>
+<rect x="326" y="234" width="5" height="46" rx="2.5" fill="#0F9D8A"/>
+<text x="342" y="254" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" font-weight="600" fill="#1F2937" text-anchor="start" >ComputedNotifier</text>
+<text x="342" y="271" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="400" fill="#5B6472" text-anchor="start" >derived value</text>
+<g transform="translate(479.2,247)"><rect x="0" y="0" width="102.8" height="20" rx="10.0" fill="#0F9D8A"/><text x="51.4" y="13" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="600" fill="#FFFFFF" text-anchor="middle" >listenable_kit</text></g>
+<rect x="720" y="125" width="120" height="90" rx="14" fill="#FFFFFF" stroke="#E3E8EF" filter="url(#sh)"/>
+<path d="M757 170 a14 14 0 0 1 4-27 a20 20 0 0 1 38 4 a12 12 0 0 1 2 23 z" fill="#E6ECF5" stroke="#B8C4D6"/>
+<text x="780" y="200" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="600" fill="#5B6472" text-anchor="middle" >API / database</text>
+<line x1="190" y1="110" x2="300" y2="110" stroke="#2F6FEB" stroke-width="1.8" marker-end="url(#arrB)"/><text x="245.0" y="100" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="600" fill="#2F6FEB" text-anchor="middle" >space.bind</text>
+<line x1="300" y1="230" x2="190" y2="230" stroke="#5B6472" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arr)"/>
+<text x="245" y="252" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="400" fill="#5B6472" text-anchor="middle" >value changed, page rebuilds</text>
+<line x1="618" y1="170" x2="712" y2="170" stroke="#5B6472" stroke-width="1.8" marker-end="url(#arr)"/><text x="665.0" y="160" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="600" fill="#5B6472" text-anchor="middle" >space.share</text>
+</svg>
