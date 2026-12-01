@@ -274,8 +274,8 @@ await tester.pumpWidget(
 ## 更多
 
 - [store_scope](packages/store_scope/README.zh-CN.md)：作用域、生命周期、带参数的 provider、依赖级联释放、测试替身。
-- [listenable_kit](packages/listenable_kit/README.md)：`TabBarView` 和 `PageView` 里的可见性、多源 builder、ViewModel 里的轮询怎么处理。
-- [ui_state](packages/ui_state/README.md)：`run`、`push`、`cancel`、`reset` 的规则，以及分页。
+- [listenable_kit](packages/listenable_kit/README.zh-CN.md)：`TabBarView` 和 `PageView` 里的可见性、多源 builder、ViewModel 里的轮询怎么处理。
+- [ui_state](packages/ui_state/README.zh-CN.md)：`run`、`push`、`cancel`、`reset` 的规则，以及分页。
 - 每个包的 `example/` 目录里有可以直接运行的示例。
 
 参与贡献见 [CONTRIBUTING.md](CONTRIBUTING.md)。License：[MIT](LICENSE)。

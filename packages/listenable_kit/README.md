@@ -16,6 +16,8 @@ LiveData only delivers to active observers.
 It is part of the [store_scope](https://github.com/z-chu/store_scope) family,
 but doesn't depend on it.
 
+> 中文文档：[README.zh-CN.md](README.zh-CN.md)
+
 ```yaml
 dependencies:
   listenable_kit: ^0.1.0
@@ -347,7 +349,11 @@ class HoldingsViewModel {
 class HoldingsViewModel {
   final positions = ValueNotifier<List<Position>>([]);
   final prices = ValueNotifier<Map<String, double>>({});
-  late final rows = (positions, prices).computed(buildRows);
+  late final rows = ComputedNotifier2(
+    source1: positions,
+    source2: prices,
+    compute: buildRows,
+  );
 }
 
 // In the page:
