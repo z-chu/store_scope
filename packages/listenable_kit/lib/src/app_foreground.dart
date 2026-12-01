@@ -25,7 +25,7 @@ final class AppForeground extends ChangeNotifier
     with WidgetsBindingObserver
     implements ValueListenable<bool> {
   AppForeground._() {
-    final binding = WidgetsFlutterBinding.ensureInitialized();
+    final binding = WidgetsBinding.instance;
     _value = _foregroundOf(
       binding.lifecycleState ?? AppLifecycleState.resumed,
       previous: true,
@@ -37,7 +37,9 @@ final class AppForeground extends ChangeNotifier
 
   /// The app-wide instance, created on first access. It registers a single
   /// [WidgetsBindingObserver] and lives as long as the app — don't dispose
-  /// it.
+  /// it. The binding must exist first (`runApp` or
+  /// `WidgetsFlutterBinding.ensureInitialized()`; in tests, any test
+  /// binding).
   static AppForeground get instance => _instance ??= AppForeground._();
 
   late bool _value;

@@ -172,4 +172,23 @@ void main() {
     expect(data.listened, isFalse);
     expect(visible.listened, isFalse);
   });
+
+  test('creating it does not read a lazy source', () {
+    var computeCount = 0;
+    final derived = data.computed((d) {
+      computeCount++;
+      return d;
+    });
+    derived.gatedBy(visible);
+    expect(computeCount, 0);
+  });
+
+  test('a gate that notifies without changing does not notify twice', () {
+    final gated = data.gatedBy(visible);
+    var notified = 0;
+    gated.addListener(() => notified++);
+
+    visible.notify(); // still true
+    expect(notified, 0);
+  });
 }
