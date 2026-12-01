@@ -1,0 +1,25 @@
+name: ui_state_example
+description: A minimal app showing ui_state with listenable_kit's builders.
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.7.2
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  listenable_kit:
+    path: ../../listenable_kit
+  ui_state:
+    path: ../
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
