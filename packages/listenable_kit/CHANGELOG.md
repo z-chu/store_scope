@@ -1,3 +1,15 @@
+## 0.1.1
+
+Documentation only — no code changes.
+
+- The `visible:` example called `Badge(count: n)`, which doesn't compile. It
+  is `Badge.count(count: n)`.
+- The `IndexedStack` example now switches tabs. The selected index changes
+  inside `setState`, so the stack rebuilds; before, `index: tab.value` was
+  read once and never updated.
+- Examples use `HoldingRow` instead of `Row`, which clashed with Flutter's
+  `Row` widget.
+
 ## 0.1.0
 
 - First release.

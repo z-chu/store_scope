@@ -32,7 +32,7 @@ For how the three fit together, see the
 
 ```yaml
 dependencies:
-  store_scope: ^0.4.2
+  store_scope: ^0.4.3
 ```
 
 ## Getting started

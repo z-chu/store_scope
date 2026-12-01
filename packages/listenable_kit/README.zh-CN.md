@@ -14,7 +14,7 @@
 
 ```yaml
 dependencies:
-  listenable_kit: ^0.1.0
+  listenable_kit: ^0.1.1
 ```
 
 需要 Flutter 3.41 或更高版本。

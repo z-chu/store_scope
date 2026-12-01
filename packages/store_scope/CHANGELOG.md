@@ -1,3 +1,19 @@
+## 0.4.3
+
+Documentation only — no code changes.
+
+### Changed
+* The README walks through each topic in plain steps: what to do, the code,
+  and what happens when it runs. The comparison table is replaced by a short
+  summary that links to the full comparison.
+* The `FeedVm` example defines everything it uses; it used to call `repo`,
+  `_onData` and `refresh` without defining them.
+* The signals example uses `SignalBuilder`, since signals deprecated `Watch`.
+* Builder callbacks name their parameters, `(context, value, child)` instead of
+  `(_, value, __)`.
+* The Chinese README calls it a "Jetpack-style ViewModel" too, matching the
+  English one.
+
 ## 0.4.2
 
 Documentation and metadata only — no code changes.

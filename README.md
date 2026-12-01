@@ -58,8 +58,8 @@ each of them the same way.
 
 ```yaml
 dependencies:
-  store_scope: ^0.4.2
-  listenable_kit: ^0.1.0
+  store_scope: ^0.4.3
+  listenable_kit: ^0.1.1
   ui_state_kit: ^0.1.0
 ```
 

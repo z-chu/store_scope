@@ -21,7 +21,7 @@ store_scope 只管两件事：对象什么时候创建、什么时候释放（�
 
 ```yaml
 dependencies:
-  store_scope: ^0.4.2
+  store_scope: ^0.4.3
 ```
 
 ## 快速上手

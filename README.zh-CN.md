@@ -35,8 +35,8 @@ ViewModel 的字段用什么类型，取决于数据从哪来：普通状态用 
 
 ```yaml
 dependencies:
-  store_scope: ^0.4.2
-  listenable_kit: ^0.1.0
+  store_scope: ^0.4.3
+  listenable_kit: ^0.1.1
   ui_state_kit: ^0.1.0
 ```
 
