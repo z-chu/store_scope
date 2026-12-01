@@ -8,7 +8,7 @@ on:
     tags:
       - 'store_scope-v[0-9]+.[0-9]+.[0-9]+*'
       - 'listenable_kit-v[0-9]+.[0-9]+.[0-9]+*'
-      - 'ui_state-v[0-9]+.[0-9]+.[0-9]+*'
+      - 'ui_state_kit-v[0-9]+.[0-9]+.[0-9]+*'
 
 # Publish using the reusable workflow from dart-lang (OIDC, no secrets).
 jobs:
@@ -28,10 +28,10 @@ jobs:
     with:
       working-directory: packages/listenable_kit
 
-  ui_state:
-    if: startsWith(github.ref_name, 'ui_state-v')
+  ui_state_kit:
+    if: startsWith(github.ref_name, 'ui_state_kit-v')
     permissions:
       id-token: write
     uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1
     with:
-      working-directory: packages/ui_state
+      working-directory: packages/ui_state_kit

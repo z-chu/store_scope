@@ -106,4 +106,4 @@ GetX 把依赖注入、响应式、路由和一堆工具打包在一个库里。
 - 已经在用 Riverpod，喜欢 `AsyncValue` 和编译期检查，不介意代码生成：继续用 Riverpod 没问题。
 - 只需要在 widget 树里传几个值，不需要依赖组合和生命周期管理：provider 就够了。
 - 已经用 get_it 管理全局服务：不用换掉它，让它继续管全局，页面的 ViewModel 交给 store_scope，见[上面的写法](#和-store_scope-一起用)。
-- 想要**页面级的 ViewModel、自动释放、依赖组合，同时保留自己选的响应式方案**：这正是 store_scope 做的事情。搭配同仓库的 [listenable_kit](../packages/listenable_kit/README.zh-CN.md) 和 [ui_state](../packages/ui_state/README.zh-CN.md)，用 Flutter 自带的 `ValueNotifier` 就能覆盖大部分需求。
+- 想要**页面级的 ViewModel、自动释放、依赖组合，同时保留自己选的响应式方案**：这正是 store_scope 做的事情。搭配同仓库的 [listenable_kit](../packages/listenable_kit/README.zh-CN.md) 和 [ui_state_kit](../packages/ui_state_kit/README.zh-CN.md)，用 Flutter 自带的 `ValueNotifier` 就能覆盖大部分需求。

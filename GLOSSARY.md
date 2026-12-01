@@ -1,6 +1,6 @@
 # store_scope 生态
 
-store_scope 及其配套包（`listenable_kit`、`ui_state`）共用的领域语言：作用域内的对象怎么创建和释放，界面怎么跟着数据和可见性刷新。
+store_scope 及其配套包（`listenable_kit`、`ui_state_kit`）共用的领域语言：作用域内的对象怎么创建和释放，界面怎么跟着数据和可见性刷新。
 
 ## Language
 

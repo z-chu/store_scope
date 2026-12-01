@@ -10,7 +10,7 @@
 
 **store_scope** 是 Flutter 版的 Jetpack ViewModel：一个作用于 widget 树范围的**依赖注入容器**。ViewModel 随页面创建、随页面释放，不需要代码生成，也没有全局单例。它只解决状态管理里真正棘手的那部分，**作用域生命周期与依赖注入**，刻意不提供自己的响应式模型，状态直接用 Flutter 自带的 `ValueNotifier` 存放。
 
-同一个仓库里还有两个配套包，补上 `ValueNotifier` 在实际项目里缺的东西：**listenable_kit** 提供计算值、多源 builder，以及页面不在屏幕上时自动停止监听的能力（类似 LiveData）；**ui_state** 用一个类型描述网络请求的加载中、成功、失败，并处理请求之间的竞态。三个包互不依赖，可以只用其中一个。
+同一个仓库里还有两个配套包，补上 `ValueNotifier` 在实际项目里缺的东西：**listenable_kit** 提供计算值、多源 builder，以及页面不在屏幕上时自动停止监听的能力（类似 LiveData）；**ui_state_kit** 用一个类型描述网络请求的加载中、成功、失败，并处理请求之间的竞态。三个包互不依赖，可以只用其中一个。
 
 ## 心智模型
 
@@ -23,7 +23,7 @@
 
 ![页面通过 space.bind 取得 ViewModel；ViewModel 的字段分别是 ValueNotifier、UiStateNotifier 和 ComputedNotifier；ViewModel 通过 space.share 取得 API；值变化时页面重建](docs/images/architecture.zh.svg)
 
-ViewModel 的字段用什么类型，取决于数据从哪来：普通状态用 Flutter 的 `ValueNotifier`；一次网络请求的结果用 ui_state 的 `UiStateNotifier`；由其他字段算出来的值用 listenable_kit 的 `ComputedNotifier`。它们都是 `ValueListenable`，页面监听的方式完全一样。
+ViewModel 的字段用什么类型，取决于数据从哪来：普通状态用 Flutter 的 `ValueNotifier`；一次网络请求的结果用 ui_state_kit 的 `UiStateNotifier`；由其他字段算出来的值用 listenable_kit 的 `ComputedNotifier`。它们都是 `ValueListenable`，页面监听的方式完全一样。
 
 ## 三个包
 
@@ -31,13 +31,13 @@ ViewModel 的字段用什么类型，取决于数据从哪来：普通状态用 
 |---|---|---|
 | [store_scope](packages/store_scope) | ViewModel 的生命周期和依赖注入 | [![pub](https://img.shields.io/pub/v/store_scope.svg)](https://pub.dev/packages/store_scope) |
 | [listenable_kit](packages/listenable_kit) | 计算值、多源 builder、按页面可见性停止监听 | [![pub](https://img.shields.io/pub/v/listenable_kit.svg)](https://pub.dev/packages/listenable_kit) |
-| [ui_state](packages/ui_state) | 异步请求的状态和竞态处理 | [![pub](https://img.shields.io/pub/v/ui_state.svg)](https://pub.dev/packages/ui_state) |
+| [ui_state_kit](packages/ui_state_kit) | 异步请求的状态和竞态处理 | [![pub](https://img.shields.io/pub/v/ui_state_kit.svg)](https://pub.dev/packages/ui_state_kit) |
 
 ```yaml
 dependencies:
   store_scope: ^0.4.1
   listenable_kit: ^0.1.0
-  ui_state: ^0.1.0
+  ui_state_kit: ^0.1.0
 ```
 
 ## 快速上手
@@ -95,7 +95,7 @@ class CounterPage extends StatelessWidget with ScopedStatelessMixin {
 
 ### 2. 加载数据
 
-一次网络请求总是处在四种状态之一：还没开始（`UiInitial`）、加载中（`UiLoading`）、成功（`UiSuccess`）、失败（`UiFailure`）。ui_state 把它们定义成一个类型 `UiState`，放进普通的 `ValueNotifier` 里就能用。发请求时按顺序手动设置：先设为加载中，请求成功就设为成功，抛了异常就设为失败：
+一次网络请求总是处在四种状态之一：还没开始（`UiInitial`）、加载中（`UiLoading`）、成功（`UiSuccess`）、失败（`UiFailure`）。ui_state_kit 把它们定义成一个类型 `UiState`，放进普通的 `ValueNotifier` 里就能用。发请求时按顺序手动设置：先设为加载中，请求成功就设为成功，抛了异常就设为失败：
 
 ```dart
 class ProductsVm extends ViewModel {
@@ -150,7 +150,7 @@ ValueListenableBuilder<UiState<List<Product>>>(
 )
 ```
 
-上面的写法有一个漏洞：如果连续刷新两次，先发出的请求比后发出的晚回来，就会把新数据盖掉。ui_state 的 `UiStateNotifier` 提供了 `run` 方法，做的就是上面这几步，同时处理了这个问题，用法见 [ui_state 的文档](packages/ui_state/README.zh-CN.md)。
+上面的写法有一个漏洞：如果连续刷新两次，先发出的请求比后发出的晚回来，就会把新数据盖掉。ui_state_kit 的 `UiStateNotifier` 提供了 `run` 方法，做的就是上面这几步，同时处理了这个问题，用法见 [ui_state_kit 的文档](packages/ui_state_kit/README.zh-CN.md)。
 
 ### 3. 派生值
 
@@ -291,7 +291,7 @@ await tester.pumpWidget(
 - [与替代方案对比](docs/comparison.zh-CN.md)：和 Riverpod、provider、get_it、GetX 逐项对照，以及怎么选。
 - [store_scope](packages/store_scope/README.zh-CN.md)：作用域、生命周期、带参数的 provider、依赖级联释放、测试替身。
 - [listenable_kit](packages/listenable_kit/README.zh-CN.md)：`TabBarView` 和 `PageView` 里的可见性、多源 builder、ViewModel 里的轮询怎么处理。
-- [ui_state](packages/ui_state/README.zh-CN.md)：`run`、`push`、`cancel`、`reset` 的规则，以及分页。
+- [ui_state_kit](packages/ui_state_kit/README.zh-CN.md)：`run`、`push`、`cancel`、`reset` 的规则，以及分页。
 - 每个包的 `example/` 目录里有可以直接运行的示例。
 
 参与贡献见 [CONTRIBUTING.md](CONTRIBUTING.md)。License：[MIT](LICENSE)。
