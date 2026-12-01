@@ -1,4 +1,4 @@
-/// store_scope — Flutter's Jetpack ViewModel.
+/// store_scope — a Jetpack-style ViewModel for Flutter.
 ///
 /// Widget-tree-scoped dependency injection with automatic disposal, zero
 /// codegen, no global singletons, and bring-your-own reactivity.

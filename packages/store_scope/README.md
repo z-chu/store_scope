@@ -4,7 +4,7 @@
 
 # store_scope
 
-**Flutter's Jetpack ViewModel** — widget-tree-scoped dependency injection with
+**A Jetpack-style ViewModel for Flutter** — widget-tree-scoped dependency injection with
 automatic disposal, zero codegen, no global singletons, and bring-your-own
 reactivity.
 
