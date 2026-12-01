@@ -48,6 +48,34 @@ get_it 是经典的服务定位器：启动时注册，之后在任何地方按�
 - **不会自动释放。** `dispose()` 什么时候调要你自己管。store_scope 在绑定的作用域消失、或 Store 卸载时，自动执行 `ViewModel.dispose()` 和所有登记过的清理回调。
 - **参数只用来创建，不用来区分实例。** `registerFactoryParam` 可以带参数创建实例，但每次都是新建的；想按参数复用同一个实例，要自己做缓存或用命名注册。store_scope 的 `Provider.withArgument` 按参数的**值**区分实例：`userProvider(42)` 和 `userProvider(7)` 是两个实例，同一个 id 拿到的是同一个，`List` / `Map` / `Set` 这类参数也按内容比较。
 
+#### 和 store_scope 一起用
+
+get_it 和 store_scope 并不冲突，一个管全局，一个管页面，可以放在同一个项目里分工：
+
+- **get_it** 管那些和页面无关、从 App 启动活到退出的东西：网络客户端、数据库、仓库（Repository）、长期运行的服务。它们在 widget 树之外也能取到，比如后台任务、推送回调里。
+- **store_scope** 管页面的 ViewModel：跟着页面创建、跟着页面释放，页面之间按需共享。
+
+ViewModel 需要的全局服务，在 provider 里直接从 get_it 取：
+
+```dart
+final getIt = GetIt.instance;
+
+void main() {
+  // 全局服务：启动时注册，活到 App 退出
+  getIt.registerLazySingleton<ShopApi>(() => ShopApi());
+  getIt.registerLazySingleton<CartService>(() => CartService(getIt<ShopApi>()));
+
+  runApp(const StoreScope(child: ShopApp()));
+}
+
+// 页面的 ViewModel：由 store_scope 创建和释放，依赖从 get_it 取
+final productsProvider = ViewModelProvider(
+  (space) => ProductsVm(getIt<ShopApi>(), getIt<CartService>()),
+);
+```
+
+这样分工之后，全局的东西都在 get_it 里注册，就不需要再用 store_scope 的 `Provider.shared` 定义一遍，同一样东西只放在一个地方。测试时，全局服务在 get_it 里换成假的，ViewModel 照常用真的。
+
 ### GetX
 
 GetX 把依赖注入、响应式、路由和一堆工具打包在一个库里。`Get.put` / `Get.find` 的服务定位加上 `Obx` / `GetBuilder` 的响应式，做快速原型非常方便。
@@ -77,4 +105,5 @@ GetX 把依赖注入、响应式、路由和一堆工具打包在一个库里。
 - 想要**一个框架包办一切**，包括路由和各种工具，并且接受它的写法：GetX。
 - 已经在用 Riverpod，喜欢 `AsyncValue` 和编译期检查，不介意代码生成：继续用 Riverpod 没问题。
 - 只需要在 widget 树里传几个值，不需要依赖组合和生命周期管理：provider 就够了。
+- 已经用 get_it 管理全局服务：不用换掉它，让它继续管全局，页面的 ViewModel 交给 store_scope，见[上面的写法](#和-store_scope-一起用)。
 - 想要**页面级的 ViewModel、自动释放、依赖组合，同时保留自己选的响应式方案**：这正是 store_scope 做的事情。搭配同仓库的 [listenable_kit](../packages/listenable_kit/README.zh-CN.md) 和 [ui_state](../packages/ui_state/README.zh-CN.md)，用 Flutter 自带的 `ValueNotifier` 就能覆盖大部分需求。

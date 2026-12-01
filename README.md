@@ -295,6 +295,12 @@ final productDetailProvider = ViewModelProvider.withArgument(
 final vm = space.bind(productDetailProvider(productId));
 ```
 
+If your project already manages global services with get_it, you can keep it
+for those and use store_scope only for the pages' view models, writing
+`ProductsVm(getIt<ShopApi>())` in the provider. See
+[Comparison with alternatives](docs/comparison.md#using-it-together-with-store_scope)
+for how to split the work.
+
 | Lifetime | Define with | Get with |
 |---|---|---|
 | A page | `ViewModelProvider(...)` | `space.bind(p)` |

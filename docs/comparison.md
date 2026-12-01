@@ -107,6 +107,44 @@ Differences from store_scope:
   instances, the same id always gives the same one, and `List` / `Map` / `Set`
   arguments are compared by content.
 
+#### Using it together with store_scope
+
+get_it and store_scope don't compete: one handles what is global, the other
+what belongs to a page, and they split the work well in the same project.
+
+- **get_it** holds what has nothing to do with pages and lives from app start
+  to exit: the network client, the database, repositories, long-running
+  services. They can be reached outside the widget tree too, e.g. in
+  background tasks or push notification handlers.
+- **store_scope** holds the pages' view models: created and disposed with
+  their pages, shared between pages when needed.
+
+A view model's provider takes the global services it needs straight from
+get_it:
+
+```dart
+final getIt = GetIt.instance;
+
+void main() {
+  // Global services: registered at startup, alive until the app exits.
+  getIt.registerLazySingleton<ShopApi>(() => ShopApi());
+  getIt.registerLazySingleton<CartService>(() => CartService(getIt<ShopApi>()));
+
+  runApp(const StoreScope(child: ShopApp()));
+}
+
+// A page's view model: created and disposed by store_scope, its
+// dependencies taken from get_it.
+final productsProvider = ViewModelProvider(
+  (space) => ProductsVm(getIt<ShopApi>(), getIt<CartService>()),
+);
+```
+
+With this split, everything global is registered in get_it, so there's no need
+to define it again with store_scope's `Provider.shared`; each thing lives in
+one place. In tests, swap the global services in get_it for fakes and keep the
+view models real.
+
 ### GetX
 
 GetX bundles dependency injection, reactivity, routing and utilities into one
@@ -153,6 +191,9 @@ Differences from store_scope:
   don't mind code generation: staying with Riverpod is fine.
 - You only pass a few values down the widget tree, with no dependency
   composition or lifetime management: provider is enough.
+- You already manage global services with get_it: keep it for those and let
+  store_scope handle the pages' view models; see
+  [using them together](#using-it-together-with-store_scope).
 - You want **page-level view models, automatic disposal and dependency
   composition, while keeping the reactivity you chose**: that is exactly what
   store_scope does. Together with [listenable_kit](../packages/listenable_kit/README.md)
