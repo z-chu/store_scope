@@ -86,10 +86,16 @@ class CounterVm extends ViewModel {
   @override
   void init() {
     super.init();
-    addCloseable(count.dispose);
+    // Setup goes here: read the arguments, start the first request.
   }
 
   void increment() => count.value++;
+
+  @override
+  void dispose() {
+    count.dispose();
+    super.dispose();
+  }
 }
 
 final counterProvider = ViewModelProvider((space) => CounterVm());
@@ -116,9 +122,9 @@ class CounterPage extends StatelessWidget with ScopedStatelessMixin {
 ```
 
 The first `bind` creates the view model and calls `init()`. When the page
-leaves the widget tree, the view model's `dispose()` runs, along with
-everything registered through `addCloseable`. Pages that bind the same
-provider share one instance, which is disposed when the last of them leaves.
+leaves the widget tree, the view model's `dispose()` runs — that is where it
+releases what it holds. Pages that bind the same provider share one instance,
+which is disposed when the last of them leaves.
 
 ![When the page opens, CounterVm is created and init() runs; while in use the page reads and writes it; when the page closes, dispose() runs](docs/images/lifecycle.en.svg)
 
@@ -141,8 +147,7 @@ class ProductsVm extends ViewModel {
   @override
   void init() {
     super.init();
-    addCloseable(products.dispose);
-    refresh();
+    refresh(); // start the first request
   }
 
   Future<void> refresh() async {
@@ -153,6 +158,12 @@ class ProductsVm extends ViewModel {
     } catch (error) {
       products.value = UiFailure(error, retry: refresh); // failed: store the error and how to retry
     }
+  }
+
+  @override
+  void dispose() {
+    products.dispose();
+    super.dispose();
   }
 }
 

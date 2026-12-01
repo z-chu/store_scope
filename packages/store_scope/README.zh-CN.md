@@ -70,10 +70,16 @@ class CounterVm extends ViewModel {
   @override
   void init() {
     super.init();
-    addCloseable(count.dispose); // 自动清理
+    // 初始化工作放这里：读参数、发起第一个请求。
   }
 
   void increment() => count.value++;
+
+  @override
+  void dispose() {
+    count.dispose();
+    super.dispose();
+  }
 }
 ```
 
@@ -202,27 +208,25 @@ final user = store.share(userProvider(42)); // 按 id 去重的单例
 ```dart
 class FeedVm extends ViewModel {
   final items = ValueNotifier<List<Item>>([]);
+  StreamSubscription<Event>? _sub;
   Timer? _timer;
 
   @override
   void init() {
     super.init();
 
-    // 自动取消订阅:
-    addSubscription(repo.stream.listen(_onData));
-
-    // 注册任意清理回调:
-    addCloseable(items.dispose);
-
-    // 带键清理 —— 添加同键会先把旧的清理掉:
-    addKeyedCloseable('poll', () => _timer?.cancel());
+    // 初始化工作放这里:订阅、发起第一次加载。
+    _sub = repo.stream.listen(_onData);
     _timer = Timer.periodic(const Duration(seconds: 5), (_) => refresh());
   }
 
   @override
   void dispose() {
-    // 你自己的清理,然后:
-    super.dispose(); // 执行所有 closeable / subscription
+    // 释放自己创建的资源,再交给基类收尾。
+    _sub?.cancel();
+    _timer?.cancel();
+    items.dispose();
+    super.dispose();
   }
 }
 
@@ -230,7 +234,7 @@ final feedProvider = ViewModelProvider<FeedVm>((space) => FeedVm());
 final appFeedProvider = ViewModelProvider.shared<FeedVm>((space) => FeedVm());
 ```
 
-`init()` 在创建时执行;`dispose()`(以及所有已注册的 closeable)在绑定作用域消亡或 store unmount 时执行。`ViewModelProvider` 同样支持 `.withArgument*` 和 `.asShared`,与 `Provider` 一致。
+`init()` 在创建时执行一次,`dispose()` 在绑定作用域消亡或 store unmount 时执行一次。两个钩子都由 provider 调用,你不需要自己调。如果某个资源是在 `init()` **之后**才出现的(你重启的轮询、重新建立的订阅),把它的清理交给 `addCloseable` / `addKeyedCloseable` / `addSubscription`,别存在字段里 —— 它们都在同一个 `dispose()` 里执行。`ViewModelProvider` 同样支持 `.withArgument*` 和 `.asShared`,与 `Provider` 一致。
 
 ### 依赖组合(级联析构)
 
@@ -295,7 +299,7 @@ class FeaturePage extends AutoStoreWidget {
 class CounterVm extends ViewModel {
   final count = ValueNotifier(0);
   @override
-  void init() { super.init(); addCloseable(count.dispose); }
+  void dispose() { count.dispose(); super.dispose(); }
 }
 
 ValueListenableBuilder<int>(
@@ -310,7 +314,7 @@ ValueListenableBuilder<int>(
 class CounterVm extends ViewModel {
   final count = signal(0);
   @override
-  void init() { super.init(); addCloseable(count.dispose); }
+  void dispose() { count.dispose(); super.dispose(); }
 }
 
 Watch((_) => Text('${space.bind(counterProvider).count.value}'));
@@ -322,7 +326,7 @@ Watch((_) => Text('${space.bind(counterProvider).count.value}'));
 class CounterVm extends ViewModel {
   final cubit = CounterCubit();
   @override
-  void init() { super.init(); addCloseable(cubit.close); }
+  void dispose() { cubit.close(); super.dispose(); }
 }
 
 BlocBuilder<CounterCubit, int>(
@@ -331,7 +335,7 @@ BlocBuilder<CounterCubit, int>(
 );
 ```
 
-套路始终一样:把你的响应式原语放进 `ViewModel`,用 `addCloseable` 注册它的清理,`store_scope` 保证它在正确的时机被释放。
+套路始终一样:把你的响应式原语放进 `ViewModel`,在 `dispose()` 里释放它,`store_scope` 保证这个时机是对的。
 
 ## 测试:替换 Provider(override)
 
@@ -411,7 +415,7 @@ StoreScope(
 
 ### 想验证**真实**的生命周期
 
-如果你要验的是 `init()` 有没有跑、`addCloseable` / `addSubscription` 有没有真的清理、ViewModel 有没有随作用域消亡 —— **那就根本别 override 这个 ViewModel。** 换掉它绑定的依赖,让真实 VM 跑起来,它走的就是完整的生产路径,钩子一个不落:
+如果你要验的是 `init()` 有没有跑、`dispose()` 有没有真的清理、ViewModel 有没有随作用域消亡 —— **那就根本别 override 这个 ViewModel。** 换掉它绑定的依赖,让真实 VM 跑起来,它走的就是完整的生产路径,钩子一个不落:
 
 ```dart
 final repoProvider = Provider.shared<Repo>((space) => HttpRepo());
@@ -438,7 +442,7 @@ StoreScope(
 - **作用域级**实例按所有绑定它的作用域做引用计数;只有**最后一个**作用域消亡时才析构。
 - **Store 级**(`shared`)实例从不绑定 Widget 作用域,活到 `StoreScope` unmount。
 - 移除 `StoreScope` 会 unmount 它的 store,并析构**所有**实例 —— shared 和 scoped 都一样。
-- `ViewModel.dispose()` 以及所有 `addCloseable` / `addSubscription` / `addKeyedCloseable` 回调都在析构时确定性地执行。
+- `ViewModel.dispose()` 在析构时确定性地执行 —— 通过 `addCloseable` / `addSubscription` / `addKeyedCloseable` 登记的清理也一样。
 - **由 scope 驱动的**析构是**由内向外**的:绑定 scope 死亡时,实例的依赖级联(创建时 `space.bind` 的所有东西)在它自己的 `dispose()` **之前**就已经释放完。所以别在关闭流程里再去碰绑定的依赖 —— 那时候它已经没了。(`unmount()` 不跑级联,按创建顺序逐个析构,所以那条路径上同样别依赖析构顺序。)
 - **override 不在上述规则之内。** 上面说的全都是 Store **自己创建**的实例。注入的 fake 是你创建的,Store 只负责把它返回出去 —— 从不对它调 `init()` 或 `dispose()`。谁创建实例,谁持有它的生命周期(见上文「测试:替换 Provider」一节)。
 

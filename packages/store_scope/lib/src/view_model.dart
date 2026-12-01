@@ -28,19 +28,25 @@ part 'arg_view_model_provider.dart';
 /// [ScopeAware]: its [scope] becomes disposed at the start of [dispose], so
 /// child providers bound through it are released alongside it.
 ///
-/// Subclass it, expose state, and register cleanup in [init]:
+/// Subclass it, expose state, and release what you created in [dispose]:
 ///
 /// ```dart
 /// class CounterVm extends ViewModel {
 ///   int count = 0;
+///   Timer? _ticker;
 ///
 ///   @override
 ///   void init() {
-///     final ticker = Stream.periodic(const Duration(seconds: 1));
-///     addSubscription(ticker.listen((_) {
+///     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
 ///       count++;
 ///       notifyListeners();
-///     }));
+///     });
+///   }
+///
+///   @override
+///   void dispose() {
+///     _ticker?.cancel();
+///     super.dispose();
 ///   }
 /// }
 ///

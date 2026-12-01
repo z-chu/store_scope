@@ -61,10 +61,16 @@ class CounterVm extends ViewModel {
   @override
   void init() {
     super.init();
-    addCloseable(count.dispose);
+    // 初始化工作放这里：读参数、发起第一个请求。
   }
 
   void increment() => count.value++;
+
+  @override
+  void dispose() {
+    count.dispose();
+    super.dispose();
+  }
 }
 
 final counterProvider = ViewModelProvider((space) => CounterVm());
@@ -89,7 +95,7 @@ class CounterPage extends StatelessWidget with ScopedStatelessMixin {
 }
 ```
 
-页面第一次 `bind` 时，ViewModel 被创建并执行 `init()`；页面离开 widget 树时，ViewModel 执行 `dispose()`，`addCloseable` 注册的回调也会一并执行。如果多个页面 bind 了同一个 provider，它们共用一个实例，等最后一个页面离开时才释放。
+页面第一次 `bind` 时，ViewModel 被创建并执行 `init()`；页面离开 widget 树时，ViewModel 执行 `dispose()`，在里面把自己持有的资源释放掉。如果多个页面 bind 了同一个 provider，它们共用一个实例，等最后一个页面离开时才释放。
 
 ![打开页面时创建 CounterVm 并调用 init()；使用中页面读写它的状态；离开页面时自动调用 dispose()](docs/images/lifecycle.zh.svg)
 
@@ -107,8 +113,7 @@ class ProductsVm extends ViewModel {
   @override
   void init() {
     super.init();
-    addCloseable(products.dispose);
-    refresh();
+    refresh(); // 发起第一个请求
   }
 
   Future<void> refresh() async {
@@ -119,6 +124,12 @@ class ProductsVm extends ViewModel {
     } catch (error) {
       products.value = UiFailure(error, retry: refresh); // 失败，放进错误和重试的方法
     }
+  }
+
+  @override
+  void dispose() {
+    products.dispose();
+    super.dispose();
   }
 }
 

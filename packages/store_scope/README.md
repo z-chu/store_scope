@@ -86,10 +86,16 @@ class CounterVm extends ViewModel {
   @override
   void init() {
     super.init();
-    addCloseable(count.dispose); // cleaned up automatically
+    // Setup work goes here: read the arguments, start the first request.
   }
 
   void increment() => count.value++;
+
+  @override
+  void dispose() {
+    count.dispose();
+    super.dispose();
+  }
 }
 ```
 
@@ -126,8 +132,8 @@ class CounterPage extends StatelessWidget with ScopedStatelessMixin {
 ```
 
 When `CounterPage` leaves the tree, its scope dies, `CounterVm.dispose()` runs,
-and the `ValueNotifier` is closed. No manual cleanup, no `dispose()` plumbing in
-your `State`.
+and the `ValueNotifier` is closed. You never call `dispose()` yourself, and
+there is nothing to wire into your `State`.
 
 ## Core concepts
 
@@ -229,27 +235,25 @@ final user = store.share(userProvider(42)); // per-id singleton
 ```dart
 class FeedVm extends ViewModel {
   final items = ValueNotifier<List<Item>>([]);
+  StreamSubscription<Event>? _sub;
   Timer? _timer;
 
   @override
   void init() {
     super.init();
 
-    // Auto-cancel a subscription:
-    addSubscription(repo.stream.listen(_onData));
-
-    // Run any teardown callback:
-    addCloseable(items.dispose);
-
-    // Keyed teardown — adding the same key disposes the previous one first:
-    addKeyedCloseable('poll', () => _timer?.cancel());
+    // Setup work lives here: subscribe, start the first load.
+    _sub = repo.stream.listen(_onData);
     _timer = Timer.periodic(const Duration(seconds: 5), (_) => refresh());
   }
 
   @override
   void dispose() {
-    // your own cleanup, then:
-    super.dispose(); // runs every closeable / subscription
+    // Release what the view model created, then let the base class tear down.
+    _sub?.cancel();
+    _timer?.cancel();
+    items.dispose();
+    super.dispose();
   }
 }
 
@@ -257,9 +261,13 @@ final feedProvider = ViewModelProvider<FeedVm>((space) => FeedVm());
 final appFeedProvider = ViewModelProvider.shared<FeedVm>((space) => FeedVm());
 ```
 
-`init()` runs on creation; `dispose()` (and every registered closeable) runs
-when the binding scope dies or the store unmounts. `ViewModelProvider` also
-supports `.withArgument*` and `.asShared`, exactly like `Provider`.
+`init()` runs once on creation; `dispose()` runs once when the binding scope
+dies or the store unmounts. The provider calls both — you never do. If a
+resource only appears *after* `init()` (a poller you restart, a subscription you
+re-create), hand its teardown to `addCloseable` / `addKeyedCloseable` /
+`addSubscription` instead of keeping it in a field; those callbacks run inside
+the same `dispose()`. `ViewModelProvider` also supports `.withArgument*` and
+`.asShared`, exactly like `Provider`.
 
 ### Dependency composition (cascade disposal)
 
@@ -332,7 +340,7 @@ how long*; *how the UI updates* is entirely your choice. A few recipes:
 class CounterVm extends ViewModel {
   final count = ValueNotifier(0);
   @override
-  void init() { super.init(); addCloseable(count.dispose); }
+  void dispose() { count.dispose(); super.dispose(); }
 }
 
 ValueListenableBuilder<int>(
@@ -347,7 +355,7 @@ ValueListenableBuilder<int>(
 class CounterVm extends ViewModel {
   final count = signal(0);
   @override
-  void init() { super.init(); addCloseable(count.dispose); }
+  void dispose() { count.dispose(); super.dispose(); }
 }
 
 Watch((_) => Text('${space.bind(counterProvider).count.value}'));
@@ -359,7 +367,7 @@ Watch((_) => Text('${space.bind(counterProvider).count.value}'));
 class CounterVm extends ViewModel {
   final cubit = CounterCubit();
   @override
-  void init() { super.init(); addCloseable(cubit.close); }
+  void dispose() { cubit.close(); super.dispose(); }
 }
 
 BlocBuilder<CounterCubit, int>(
@@ -369,8 +377,8 @@ BlocBuilder<CounterCubit, int>(
 ```
 
 The pattern is always the same: keep your reactive primitive inside a
-`ViewModel`, register its teardown with `addCloseable`, and `store_scope`
-guarantees it's released at the right time.
+`ViewModel`, release it in `dispose()`, and `store_scope` guarantees that runs at
+the right time.
 
 ## Testing: override providers
 
@@ -466,9 +474,9 @@ initialize it twice.
 
 ### Testing the *real* lifecycle
 
-If what you want to verify is that `init()` ran, that `addCloseable` /
-`addSubscription` actually cleaned up, or that the ViewModel died with its
-scope — **don't override the ViewModel at all.** Override the dependencies it
+If what you want to verify is that `init()` ran, that `dispose()` really cleaned
+up, or that the ViewModel died with its scope — **don't override the ViewModel
+at all.** Override the dependencies it
 binds and let the real one run; it then follows the exact production path,
 hooks included:
 
@@ -503,8 +511,9 @@ dependencies when you want it *under* test.
   live until the `StoreScope` unmounts.
 - Removing a `StoreScope` unmounts its store and disposes **every** instance —
   shared and scoped alike.
-- `ViewModel.dispose()` and all `addCloseable` / `addSubscription` /
-  `addKeyedCloseable` callbacks run deterministically at disposal.
+- `ViewModel.dispose()` runs deterministically at disposal — and so does every
+  teardown registered with it through `addCloseable` / `addSubscription` /
+  `addKeyedCloseable`.
 - **Scope-driven** teardown is **inside-out**: when a binding scope dies, the
   instance's dependency cascade — everything its creator `space.bind`-ed — is
   released *before* its own `dispose()` runs. Don't reach for a bound dependency
