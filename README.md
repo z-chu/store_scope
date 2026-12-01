@@ -8,7 +8,7 @@
 
 ## Overview
 
-**store_scope** is Jetpack's ViewModel for Flutter: a **dependency injection
+**store_scope** is a Jetpack-style ViewModel for Flutter: a **dependency injection
 container scoped to the widget tree**. A view model is created with its page
 and disposed with it, with no code generation and no global singletons. It
 handles the part of state management that is genuinely hard, **scoped

@@ -1,5 +1,5 @@
 name: store_scope
-description: Flutter's Jetpack ViewModel — widget-tree-scoped dependency injection with automatic disposal, zero codegen, and bring-your-own reactivity.
+description: A Jetpack-style ViewModel for Flutter — widget-tree-scoped dependency injection with automatic disposal, zero codegen, and bring-your-own reactivity.
 version: 0.4.1
 homepage: https://github.com/z-chu/store_scope
 repository: https://github.com/z-chu/store_scope/tree/main/packages/store_scope
