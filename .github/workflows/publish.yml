@@ -1,22 +1,37 @@
-# .github/workflows/publish.yml
 name: Publish to pub.dev
 
+# Each package is published from its own tag, `<package>-v<version>`.
+# The tag pattern configured on pub.dev (Admin page) must match:
+# `<package>-v{{version}}`.
 on:
   push:
     tags:
-    # must align with the tag-pattern configured on pub.dev, often just replace
-      # {{version}} with [0-9]+.[0-9]+.[0-9]+
-    - 'v[0-9]+.[0-9]+.[0-9]+' # tag-pattern on pub.dev: 'v{{version}}'
-    # If you prefer tags like '1.2.3', without the 'v' prefix, then use:
-    # - '[0-9]+.[0-9]+.[0-9]+' # tag-pattern on pub.dev: '{{version}}'
-    # If your repository contains multiple packages consider a pattern like:
-    # - 'my_package_name-v[0-9]+.[0-9]+.[0-9]+'
+      - 'store_scope-v[0-9]+.[0-9]+.[0-9]+*'
+      - 'listenable_kit-v[0-9]+.[0-9]+.[0-9]+*'
+      - 'ui_state-v[0-9]+.[0-9]+.[0-9]+*'
 
-# Publish using the reusable workflow from dart-lang.
+# Publish using the reusable workflow from dart-lang (OIDC, no secrets).
 jobs:
-  publish:
+  store_scope:
+    if: startsWith(github.ref_name, 'store_scope-v')
     permissions:
-      id-token: write # Required for authentication using OIDC
+      id-token: write
     uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1
-    # with:
-    #   working-directory: path/to/package/within/repository
+    with:
+      working-directory: packages/store_scope
+
+  listenable_kit:
+    if: startsWith(github.ref_name, 'listenable_kit-v')
+    permissions:
+      id-token: write
+    uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1
+    with:
+      working-directory: packages/listenable_kit
+
+  ui_state:
+    if: startsWith(github.ref_name, 'ui_state-v')
+    permissions:
+      id-token: write
+    uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1
+    with:
+      working-directory: packages/ui_state

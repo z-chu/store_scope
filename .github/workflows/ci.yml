@@ -1,4 +1,3 @@
-# .github/workflows/ci.yml
 name: CI
 
 on:
@@ -22,5 +21,12 @@ jobs:
         run: dart format --output=none --set-exit-if-changed .
       - name: Analyze
         run: flutter analyze
+      # Every package is tested on every run, so a change upstream can't
+      # silently break a package downstream.
       - name: Test
-        run: flutter test
+        run: |
+          for pkg in packages/*/; do
+            echo "::group::flutter test $pkg"
+            (cd "$pkg" && flutter test) || exit 1
+            echo "::endgroup::"
+          done
