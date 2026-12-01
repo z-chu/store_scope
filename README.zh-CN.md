@@ -3,7 +3,7 @@
 这个仓库里有三个 Flutter 包，用 Flutter 自带的 `ValueNotifier` 做状态管理：
 
 - [store_scope](packages/store_scope)：管理 ViewModel 的生命周期和依赖注入。ViewModel 在页面打开时创建，页面关闭时释放。
-- [listenable_kit](packages/listenable_kit)：`ValueNotifier` 的配套工具，比如 `.build`、`.computed`、多源 builder。页面不在屏幕上时，它会自动停止监听。
+- [listenable_kit](packages/listenable_kit)：`ValueNotifier` 的配套工具，比如计算值、多源 builder。页面不在屏幕上时，它的 builder 会自动停止监听。
 - [ui_state](packages/ui_state)：用一个 sealed 类型表示异步请求的状态（加载中、成功、失败），并负责发请求和处理竞态。
 
 三个包互不依赖，可以只用其中一个。
@@ -45,7 +45,7 @@ class CounterVm extends ViewModel {
 final counterProvider = ViewModelProvider((space) => CounterVm());
 ```
 
-页面用 `space.bind` 取到 ViewModel：
+页面用 `space.bind` 取到 ViewModel，再用 Flutter 自带的 `ValueListenableBuilder` 显示数字：
 
 ```dart
 class CounterPage extends StatelessWidget with ScopedStatelessMixin {
@@ -54,8 +54,11 @@ class CounterPage extends StatelessWidget with ScopedStatelessMixin {
   @override
   Widget buildScoped(BuildContext context, StoreSpace space) {
     final vm = space.bind(counterProvider);
-    return vm.count.build(
-      (count) => TextButton(onPressed: vm.increment, child: Text('$count')),
+    return ValueListenableBuilder<int>(
+      valueListenable: vm.count,
+      builder: (context, count, child) {
+        return TextButton(onPressed: vm.increment, child: Text('$count'));
+      },
     );
   }
 }
@@ -77,7 +80,7 @@ sequenceDiagram
 
 ## 2. 加载数据
 
-`UiStateNotifier` 是一个 `ValueNotifier<UiState<T>>`。调用 `run` 时，它先把状态设为 `UiLoading`，任务完成后再设为 `UiSuccess` 或 `UiFailure`：
+`UiStateNotifier` 用来保存一次请求的状态：还没开始（`UiInitial`）、加载中（`UiLoading`）、成功（`UiSuccess`）、失败（`UiFailure`）。调用 `run` 并传入加载数据的函数，它会先把状态设为加载中，然后调用这个函数，最后根据结果设为成功或失败：
 
 ```dart
 class ProductsVm extends ViewModel {
@@ -93,7 +96,9 @@ class ProductsVm extends ViewModel {
     refresh();
   }
 
-  Future<void> refresh() => products.run(_api.fetchProducts);
+  void refresh() {
+    products.run(() => _api.fetchProducts());
+  }
 }
 
 final shopApiProvider = Provider.shared((space) => ShopApi());
@@ -102,41 +107,63 @@ final productsProvider = ViewModelProvider(
 );
 ```
 
-页面上用 `switch` 分别处理每种状态。少写了哪一种，编译器会报错：
+页面根据状态显示不同的内容：
 
 ```dart
-vm.products.build((state) => switch (state) {
-  UiInitial() || UiLoading() => const Center(child: CircularProgressIndicator()),
-  UiSuccess(:final value) => ProductList(value),
-  UiFailure(:final retry) => TextButton(onPressed: retry, child: const Text('重试')),
-})
+ValueListenableBuilder<UiState<List<Product>>>(
+  valueListenable: vm.products,
+  builder: (context, state, child) {
+    if (state.isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (state.isFailure) {
+      return TextButton(onPressed: vm.refresh, child: const Text('重试'));
+    }
+    if (state.isSuccess) {
+      return ProductList(state.value!);
+    }
+    return const SizedBox(); // 还没开始加载
+  },
+)
 ```
 
-`UiFailure` 里的 `retry` 已经绑好了，调用它就会重新执行这次请求。如果连续 `run` 两次，以后发起的那次为准，先发出的请求就算更晚返回，结果也会被丢弃。刷新时旧数据会留在 `fallback` 里，页面不会先变成空白。
+如果连续调用两次 `refresh`，以后一次为准：先发出的请求就算更晚返回，结果也会被丢弃，不会盖掉新数据。
 
 ## 3. 派生值
 
-给商品列表加搜索框。要显示的列表由商品和搜索词两样东西决定，用 `.computed` 把它们组合起来：
+给商品列表加一个搜索框。要显示的列表由两样东西决定：商品和搜索词。用 `ComputedNotifier2` 把它们组合起来，任何一个变了，它就重新计算：
 
 ```dart
 // ProductsVm 里
 final query = ValueNotifier('');
 
-late final visibleProducts = (products, query).computed(
-  (state, q) => state.mapValue(
-    (list) => list.where((p) => p.name.contains(q)).toList(),
-  ),
+late final visibleProducts = ComputedNotifier2(
+  source1: products,
+  source2: query,
+  compute: (UiState<List<Product>> state, String q) {
+    if (!state.isSuccess) {
+      return state; // 加载中或失败时原样返回
+    }
+    final filtered = state.value!.where((p) => p.name.contains(q)).toList();
+    return UiSuccess(filtered);
+  },
 );
 ```
 
+页面改成监听 `visibleProducts`，搜索框修改 `query`：
+
 ```dart
-// 页面上
 TextField(onChanged: (q) => vm.query.value = q)
 
-vm.visibleProducts.build((state) => switch (state) { /* 同上 */ })
+ValueListenableBuilder<UiState<List<Product>>>(
+  valueListenable: vm.visibleProducts,
+  builder: (context, state, child) {
+    // 和上一节一样
+  },
+)
 ```
 
-`products` 或 `query` 一变，`visibleProducts` 就会重新计算。它是惰性的：没有监听者时，它也不去监听自己的两个数据源。
+`visibleProducts` 是惰性的：没有人监听它时，它也不会去监听 `products` 和 `query`。
 
 ## 4. 页面不可见时停止监听
 
@@ -154,7 +181,15 @@ IndexedStack(
 )
 ```
 
-这样一来，商品 tab 被切走后，里面的 `.build` 会停止监听 `visibleProducts`。`visibleProducts` 没了监听者，也就不再计算。切回来时，`.build` 用最新的值重建一次。
+然后在 tab 里把 `ValueListenableBuilder` 换成 listenable_kit 的 `.build`，builder 里的代码不用改：
+
+```dart
+vm.visibleProducts.build((state) {
+  // 和上一节 builder 里的代码一样
+})
+```
+
+`.build` 和 `ValueListenableBuilder` 的区别在于：商品 tab 被切走后，它会停止监听 `visibleProducts`；`visibleProducts` 没有了监听者，也就不再计算。切回来时，`.build` 用最新的值重建一次。
 
 ```mermaid
 sequenceDiagram
@@ -228,8 +263,8 @@ await tester.pumpWidget(
 | | GetX | Riverpod | 这里 |
 |---|---|---|---|
 | 存一个值 | `0.obs` | `Notifier` 加 provider | `ValueNotifier(0)` |
-| 在界面上显示 | `Obx(() => …)` | `ConsumerWidget` 里 `ref.watch(…)` | `value.build(…)` |
-| 派生值 | worker，或 `Obx` 里的 getter | 另一个 provider | `.computed(…)` |
+| 在界面上显示 | `Obx(() => …)` | `ConsumerWidget` 里 `ref.watch(…)` | `ValueListenableBuilder` |
+| 派生值 | worker，或 `Obx` 里的 getter | 另一个 provider | `ComputedNotifier` |
 | 跟随页面释放 | `Get.put` / Bindings | `autoDispose` | `space.bind(…)` |
 | 获取依赖 | `Get.find()` | `ref.read(…)` | `space.share(…)` |
 | 加载、出错 | `StateMixin` / `RxStatus` | `AsyncValue` | `UiState` |

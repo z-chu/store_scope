@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ui_state_example/main.dart';
 
 void main() {
-  testWidgets('loads, refreshes over old data, then fails with retry', (
+  testWidgets('shows loading, then the list, then a retry button', (
     tester,
   ) async {
     await tester.pumpWidget(const MaterialApp(home: FruitPage()));
@@ -14,15 +14,18 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.refresh));
     await tester.pump();
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
-    expect(find.text('Apple'), findsOneWidget, reason: 'old data stays');
-
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Cherry'), findsOneWidget);
+    expect(find.text('Apple'), findsOneWidget);
 
-    // Third call fails, but the old list stays.
+    // The third call fails.
     await tester.tap(find.byIcon(Icons.refresh));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Cherry'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+
+    // Retry succeeds.
+    await tester.tap(find.text('Retry'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Apple'), findsOneWidget);
   });
 }

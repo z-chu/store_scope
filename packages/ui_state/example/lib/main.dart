@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:listenable_kit/listenable_kit.dart';
 import 'package:ui_state/ui_state.dart';
 
-/// Pretends to be a server: answers after a second, and fails every third
-/// call.
+/// A fake server: answers after one second, and fails every third call.
 class FakeApi {
   int _calls = 0;
 
   Future<List<String>> fetchFruits() async {
     await Future<void>.delayed(const Duration(seconds: 1));
     _calls++;
-    if (_calls % 3 == 0) throw Exception('Network error (call $_calls)');
-    return ['Apple', 'Banana', 'Cherry', 'Durian'].sublist(0, 1 + _calls % 4);
+    if (_calls % 3 == 0) {
+      throw Exception('Network error');
+    }
+    return ['Apple', 'Banana', 'Cherry'];
   }
 }
 
@@ -26,6 +26,8 @@ class FruitPage extends StatefulWidget {
 
 class _FruitPageState extends State<FruitPage> {
   final api = FakeApi();
+
+  // Holds the state of the request: initial, loading, success or failure.
   final fruits = UiStateNotifier<List<String>>();
 
   @override
@@ -34,7 +36,10 @@ class _FruitPageState extends State<FruitPage> {
     load();
   }
 
-  void load() => fruits.run(api.fetchFruits);
+  void load() {
+    // Sets loading, calls the function, then sets success or failure.
+    fruits.run(() => api.fetchFruits());
+  }
 
   @override
   void dispose() {
@@ -48,50 +53,27 @@ class _FruitPageState extends State<FruitPage> {
       appBar: AppBar(
         title: const Text('Fruits'),
         actions: [IconButton(icon: const Icon(Icons.refresh), onPressed: load)],
-        // A thin progress bar while refreshing over existing data.
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(4),
-          child: fruits.build(
-            (state) =>
-                state.isRefreshing
-                    ? const LinearProgressIndicator()
-                    : const SizedBox(height: 4),
-          ),
-        ),
       ),
-      body: fruits.build(
-        (state) => switch (state) {
-          UiInitial() => const SizedBox.shrink(),
-          // First load: nothing to show yet.
-          UiLoading(fallback: null) => const Center(
-            child: CircularProgressIndicator(),
-          ),
-          // Refreshing, or failed, with previous data: keep showing it.
-          UiLoading(fallback: final items?) => FruitList(items),
-          UiFailure(fallback: final items?) => FruitList(items),
-          UiSuccess(:final value) => FruitList(value),
-          UiFailure(:final error, :final retry) => Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('$error'),
-                TextButton(onPressed: retry, child: const Text('Retry')),
-              ],
-            ),
-          ),
+      body: ValueListenableBuilder<UiState<List<String>>>(
+        valueListenable: fruits,
+        builder: (context, state, child) {
+          if (state.isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (state.isFailure) {
+            return Center(
+              child: TextButton(onPressed: load, child: const Text('Retry')),
+            );
+          }
+          if (state.isSuccess) {
+            final items = state.value!;
+            return ListView(
+              children: [for (final item in items) ListTile(title: Text(item))],
+            );
+          }
+          return const SizedBox(); // initial: nothing requested yet
         },
       ),
     );
   }
-}
-
-class FruitList extends StatelessWidget {
-  const FruitList(this.items, {super.key});
-
-  final List<String> items;
-
-  @override
-  Widget build(BuildContext context) => ListView(
-    children: [for (final item in items) ListTile(title: Text(item))],
-  );
 }

@@ -1,5 +1,5 @@
 name: ui_state_example
-description: A minimal app showing ui_state with listenable_kit's builders.
+description: A minimal app showing ui_state.
 publish_to: 'none'
 version: 0.1.0+1
 
@@ -11,8 +11,6 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
-  listenable_kit:
-    path: ../../listenable_kit
   ui_state:
     path: ../
 

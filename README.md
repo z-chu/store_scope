@@ -7,8 +7,8 @@ own `ValueNotifier`:
   view models. A view model is created when a page opens and disposed when it
   closes.
 - [listenable_kit](packages/listenable_kit): helpers for `ValueNotifier`, such
-  as `.build`, `.computed` and multi-source builders. They stop listening while
-  their page is off screen.
+  as computed values and multi-source builders. Its builders stop listening
+  while their page is off screen.
 - [ui_state](packages/ui_state): a sealed type for the state of an async
   request (loading, success, failure), and a notifier that runs requests and
   handles races.
@@ -54,7 +54,8 @@ class CounterVm extends ViewModel {
 final counterProvider = ViewModelProvider((space) => CounterVm());
 ```
 
-A page gets it with `space.bind`:
+A page gets it with `space.bind` and shows the number with Flutter's own
+`ValueListenableBuilder`:
 
 ```dart
 class CounterPage extends StatelessWidget with ScopedStatelessMixin {
@@ -63,8 +64,11 @@ class CounterPage extends StatelessWidget with ScopedStatelessMixin {
   @override
   Widget buildScoped(BuildContext context, StoreSpace space) {
     final vm = space.bind(counterProvider);
-    return vm.count.build(
-      (count) => TextButton(onPressed: vm.increment, child: Text('$count')),
+    return ValueListenableBuilder<int>(
+      valueListenable: vm.count,
+      builder: (context, count, child) {
+        return TextButton(onPressed: vm.increment, child: Text('$count'));
+      },
     );
   }
 }
@@ -89,8 +93,10 @@ sequenceDiagram
 
 ## 2. Loading data
 
-`UiStateNotifier` is a `ValueNotifier<UiState<T>>`. `run` sets the state to
-`UiLoading`, then to `UiSuccess` or `UiFailure` when the task finishes:
+`UiStateNotifier` holds the state of a request: not started (`UiInitial`),
+loading (`UiLoading`), succeeded (`UiSuccess`) or failed (`UiFailure`). Call
+`run` with the function that loads the data. It sets the state to loading,
+calls the function, then sets success or failure depending on the result:
 
 ```dart
 class ProductsVm extends ViewModel {
@@ -106,7 +112,9 @@ class ProductsVm extends ViewModel {
     refresh();
   }
 
-  Future<void> refresh() => products.run(_api.fetchProducts);
+  void refresh() {
+    products.run(() => _api.fetchProducts());
+  }
 }
 
 final shopApiProvider = Provider.shared((space) => ShopApi());
@@ -115,47 +123,68 @@ final productsProvider = ViewModelProvider(
 );
 ```
 
-The page handles each state in a `switch`; the compiler reports a missing
-one:
+The page shows something different for each state:
 
 ```dart
-vm.products.build((state) => switch (state) {
-  UiInitial() || UiLoading() => const Center(child: CircularProgressIndicator()),
-  UiSuccess(:final value) => ProductList(value),
-  UiFailure(:final retry) => TextButton(onPressed: retry, child: const Text('Retry')),
-})
+ValueListenableBuilder<UiState<List<Product>>>(
+  valueListenable: vm.products,
+  builder: (context, state, child) {
+    if (state.isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (state.isFailure) {
+      return TextButton(onPressed: vm.refresh, child: const Text('Retry'));
+    }
+    if (state.isSuccess) {
+      return ProductList(state.value!);
+    }
+    return const SizedBox(); // not loaded yet
+  },
+)
 ```
 
-`retry` on a `UiFailure` re-runs the same request. If `run` is called twice,
-the later call wins: the earlier request's result is discarded even if it
-arrives last. While refreshing, the previous data stays available as
-`fallback`, so the page doesn't go blank.
+If `refresh` is called twice in a row, the later call wins: the earlier
+request's result is discarded even if it arrives last, so it can't overwrite
+newer data.
 
 ## 3. Derived values
 
-Add a search box. The list to show depends on the products and the query;
-combine them with `.computed`:
+Add a search box. The list to show depends on two things: the products and
+the query. `ComputedNotifier2` combines them and recomputes whenever either
+changes:
 
 ```dart
 // In ProductsVm
 final query = ValueNotifier('');
 
-late final visibleProducts = (products, query).computed(
-  (state, q) => state.mapValue(
-    (list) => list.where((p) => p.name.contains(q)).toList(),
-  ),
+late final visibleProducts = ComputedNotifier2(
+  source1: products,
+  source2: query,
+  compute: (UiState<List<Product>> state, String q) {
+    if (!state.isSuccess) {
+      return state; // loading or failed: pass it through
+    }
+    final filtered = state.value!.where((p) => p.name.contains(q)).toList();
+    return UiSuccess(filtered);
+  },
 );
 ```
 
+The page now listens to `visibleProducts`, and the search box sets `query`:
+
 ```dart
-// On the page
 TextField(onChanged: (q) => vm.query.value = q)
 
-vm.visibleProducts.build((state) => switch (state) { /* as above */ })
+ValueListenableBuilder<UiState<List<Product>>>(
+  valueListenable: vm.visibleProducts,
+  builder: (context, state, child) {
+    // same as in the previous section
+  },
+)
 ```
 
-When `products` or `query` changes, `visibleProducts` is recomputed. It is
-lazy: with no listeners, it doesn't listen to its sources either.
+`visibleProducts` is lazy: while nobody listens to it, it doesn't listen to
+`products` and `query` either.
 
 ## 4. Stop listening when the page is hidden
 
@@ -175,10 +204,19 @@ IndexedStack(
 )
 ```
 
-When the products tab is switched away, the `.build` calls inside it stop
-listening to `visibleProducts`, which then has no listeners and stops
-computing. When the tab comes back, `.build` rebuilds once with the current
-value.
+Then, inside the tab, replace `ValueListenableBuilder` with listenable_kit's
+`.build`. The code inside the builder stays the same:
+
+```dart
+vm.visibleProducts.build((state) {
+  // same code as in the builder above
+})
+```
+
+The difference from `ValueListenableBuilder`: when the products tab is
+switched away, `.build` stops listening to `visibleProducts`, which then has
+no listeners and stops computing. When the tab comes back, `.build` rebuilds
+once with the current value.
 
 ```mermaid
 sequenceDiagram
@@ -256,8 +294,8 @@ The same tasks in each:
 | | GetX | Riverpod | Here |
 |---|---|---|---|
 | Hold a value | `0.obs` | a `Notifier` and a provider | `ValueNotifier(0)` |
-| Show it | `Obx(() => …)` | `ref.watch(…)` in a `ConsumerWidget` | `value.build(…)` |
-| Derive a value | workers, or a getter inside `Obx` | another provider | `.computed(…)` |
+| Show it | `Obx(() => …)` | `ref.watch(…)` in a `ConsumerWidget` | `ValueListenableBuilder` |
+| Derive a value | workers, or a getter inside `Obx` | another provider | `ComputedNotifier` |
 | Dispose with the page | `Get.put` / Bindings | `autoDispose` | `space.bind(…)` |
 | Get a dependency | `Get.find()` | `ref.read(…)` | `space.share(…)` |
 | Loading and errors | `StateMixin` / `RxStatus` | `AsyncValue` | `UiState` |
