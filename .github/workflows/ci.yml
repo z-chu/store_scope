@@ -19,8 +19,11 @@ jobs:
         run: flutter pub get
       - name: Verify formatting
         run: dart format --output=none --set-exit-if-changed .
+      # Infos (deprecation notices from newer Flutter releases) don't fail the
+      # build: the packages still support older Flutter versions, which lack
+      # the replacements. Warnings and errors still do.
       - name: Analyze
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
       # Every package (and every example with tests) is tested on every run,
       # so a change upstream can't silently break something downstream.
       - name: Test
