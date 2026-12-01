@@ -1,3 +1,21 @@
+## 0.4.2
+
+Documentation and metadata only — no code changes.
+
+### Changed
+* The examples release what they create in `dispose()` instead of registering it
+  with `addCloseable`, which is sugar for the same thing, and `init()` carries a
+  comment where setup work belongs. The loading example keeps the request's cancel
+  handle and drops the request in flight when the page closes.
+* The package description reads "A Jetpack-style ViewModel for Flutter". It used to
+  read "Flutter's Jetpack ViewModel", which sounded like the package came from
+  Jetpack.
+
+### Fixed
+* The companion package is named
+  [ui_state_kit](https://github.com/z-chu/store_scope/tree/main/packages/ui_state_kit).
+  The 0.4.1 note links `ui_state`, a name pub.dev never accepted.
+
 ## 0.4.1
 
 ### Changed

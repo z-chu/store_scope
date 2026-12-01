@@ -64,7 +64,7 @@ A detailed comparison with Riverpod, provider, get_it and GetX:
 
 ```yaml
 dependencies:
-  store_scope: ^0.4.0
+  store_scope: ^0.4.2
 ```
 
 ## Quick start

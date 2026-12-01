@@ -50,7 +50,7 @@ class CounterPage extends StatelessWidget with ScopedStatelessMixin {
 
 ```yaml
 dependencies:
-  store_scope: ^0.4.0
+  store_scope: ^0.4.2
 ```
 
 ## 快速开始
