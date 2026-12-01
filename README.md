@@ -18,7 +18,7 @@ its own: state lives in Flutter's own `ValueNotifier`.
 Two companion packages in this repository fill the gaps `ValueNotifier` leaves
 in a real app. **listenable_kit** adds computed values, multi-source builders,
 and builders that stop listening while their page is off screen (like
-LiveData). **ui_state** describes a network request as loading, success or
+LiveData). **ui_state_kit** describes a network request as loading, success or
 failure in one type, and handles races between requests. The packages don't
 depend on each other; you can use any one of them alone.
 
@@ -43,7 +43,7 @@ is, with four concepts:
 ![A page gets its ViewModel with space.bind; the ViewModel's fields are a ValueNotifier, a UiStateNotifier and a ComputedNotifier; the ViewModel gets the API with space.share; when a value changes the page rebuilds](docs/images/architecture.en.svg)
 
 Which type a field has depends on where its data comes from: plain state is a
-Flutter `ValueNotifier`; the result of a network request is ui_state's
+Flutter `ValueNotifier`; the result of a network request is ui_state_kit's
 `UiStateNotifier`; a value computed from other fields is listenable_kit's
 `ComputedNotifier`. All of them are `ValueListenable`s, so the page listens to
 each of them the same way.
@@ -54,13 +54,13 @@ each of them the same way.
 |---|---|---|
 | [store_scope](packages/store_scope) | lifetime and dependency injection for view models | [![pub](https://img.shields.io/pub/v/store_scope.svg)](https://pub.dev/packages/store_scope) |
 | [listenable_kit](packages/listenable_kit) | computed values, multi-source builders, pausing while off screen | [![pub](https://img.shields.io/pub/v/listenable_kit.svg)](https://pub.dev/packages/listenable_kit) |
-| [ui_state](packages/ui_state) | state of async requests, and their races | [![pub](https://img.shields.io/pub/v/ui_state.svg)](https://pub.dev/packages/ui_state) |
+| [ui_state_kit](packages/ui_state_kit) | state of async requests, and their races | [![pub](https://img.shields.io/pub/v/ui_state_kit.svg)](https://pub.dev/packages/ui_state_kit) |
 
 ```yaml
 dependencies:
   store_scope: ^0.4.1
   listenable_kit: ^0.1.0
-  ui_state: ^0.1.0
+  ui_state_kit: ^0.1.0
 ```
 
 ## Getting started
@@ -126,7 +126,7 @@ provider share one instance, which is disposed when the last of them leaves.
 
 A network request is always in one of four states: not started
 (`UiInitial`), loading (`UiLoading`), succeeded (`UiSuccess`) or failed
-(`UiFailure`). ui_state defines them as one type, `UiState`, which you can put
+(`UiFailure`). ui_state_kit defines them as one type, `UiState`, which you can put
 in a plain `ValueNotifier`. When you send a request, set the states by hand,
 in order: loading first, then success if the request returns, or failure if
 it throws:
@@ -185,9 +185,9 @@ ValueListenableBuilder<UiState<List<Product>>>(
 ```
 
 This version has one gap: if the user refreshes twice and the first request
-comes back after the second, it overwrites the newer data. ui_state's
+comes back after the second, it overwrites the newer data. ui_state_kit's
 `UiStateNotifier` has a `run` method that does the steps above and closes that
-gap; see the [ui_state docs](packages/ui_state/README.md).
+gap; see the [ui_state_kit docs](packages/ui_state_kit/README.md).
 
 ### 3. Derived values
 
@@ -353,7 +353,7 @@ store_scope managing their lifetime; see the
   with arguments, cascading disposal, test overrides.
 - [listenable_kit](packages/listenable_kit/README.md): visibility in
   `TabBarView` and `PageView`, multi-source builders, polling in view models.
-- [ui_state](packages/ui_state/README.md): the rules for `run`, `push`,
+- [ui_state_kit](packages/ui_state_kit/README.md): the rules for `run`, `push`,
   `cancel` and `reset`; pagination.
 - Each package has a runnable app in its `example/` folder.
 

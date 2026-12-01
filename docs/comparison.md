@@ -197,5 +197,5 @@ Differences from store_scope:
 - You want **page-level view models, automatic disposal and dependency
   composition, while keeping the reactivity you chose**: that is exactly what
   store_scope does. Together with [listenable_kit](../packages/listenable_kit/README.md)
-  and [ui_state](../packages/ui_state/README.md) from this repository, Flutter's
+  and [ui_state_kit](../packages/ui_state_kit/README.md) from this repository, Flutter's
   own `ValueNotifier` covers most needs.

@@ -2,7 +2,7 @@
 
 ### Changed
 * The repository is now a workspace of three packages; store_scope lives in `packages/store_scope`, and the `repository` link points there. Releases are tagged `store_scope-v<version>`. No code changes.
-* Companion packages, each usable on its own: [listenable_kit](https://pub.dev/packages/listenable_kit) (ValueNotifier tools with visibility gating) and [ui_state](https://pub.dev/packages/ui_state) (async UI state).
+* Companion packages, each usable on its own: [listenable_kit](https://pub.dev/packages/listenable_kit) (ValueNotifier tools with visibility gating) and [ui_state_kit](https://pub.dev/packages/ui_state_kit) (async UI state).
 
 ## 0.4.0
 

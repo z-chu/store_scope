@@ -12,7 +12,7 @@ directory per published package:
 |---|---|
 | `store_scope` | [`packages/store_scope`](packages/store_scope) |
 | `listenable_kit` | [`packages/listenable_kit`](packages/listenable_kit) |
-| `ui_state` | [`packages/ui_state`](packages/ui_state) |
+| `ui_state_kit` | [`packages/ui_state_kit`](packages/ui_state_kit) |
 
 The packages don't depend on each other; each can be used on its own.
 
@@ -47,7 +47,7 @@ Please keep every suite green, and add a test for any behaviour change.
 
 - Keep each package focused. store_scope is a DI + lifecycle container and stays
   reactivity-agnostic; reactive helpers belong in `listenable_kit`, async state
-  in `ui_state`, and app-specific glue in user code.
+  in `ui_state_kit`, and app-specific glue in user code.
 - Match the surrounding code style; run `dart format .` before committing.
 - Use the package name as the commit scope, e.g. `feat(listenable_kit): ...`.
   Repository-wide changes use `ci:` / `chore:` without a scope.
