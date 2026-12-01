@@ -245,6 +245,8 @@ final productDetailProvider = ViewModelProvider.withArgument(
 final vm = space.bind(productDetailProvider(productId));
 ```
 
+如果项目里已经用 get_it 管理全局服务，也可以继续用它管全局，store_scope 只管页面的 ViewModel，provider 里直接写 `ProductsVm(getIt<ShopApi>())`。具体分工见[与替代方案对比](docs/comparison.zh-CN.md#和-store_scope-一起用)。
+
 | 生命周期 | 定义 | 获取 |
 |---|---|---|
 | 跟随页面 | `ViewModelProvider(...)` | `space.bind(p)` |
