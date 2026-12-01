@@ -8,4 +8,6 @@ workspace:
   - packages/store_scope
   - packages/store_scope/example
   - packages/listenable_kit
+  - packages/listenable_kit/example
   - packages/ui_state
+  - packages/ui_state/example

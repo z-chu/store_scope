@@ -7,6 +7,9 @@
 /// - [ListNotifier], `.listen`.
 library;
 
+// Re-exported for convenience: most of this API takes or returns one.
+export 'package:flutter/foundation.dart' show ValueListenable;
+
 export 'src/app_foreground.dart';
 export 'src/computed_notifier.dart';
 export 'src/gated_notifier.dart';
