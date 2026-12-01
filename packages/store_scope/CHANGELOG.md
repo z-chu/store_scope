@@ -1,3 +1,9 @@
+## Unreleased
+
+### Changed
+* The repository is now a workspace of three packages; store_scope lives in `packages/store_scope`, and the `repository` link points there. Releases are tagged `store_scope-v<version>`. No code changes.
+* Companion packages, each usable on its own: [listenable_kit](https://pub.dev/packages/listenable_kit) (ValueNotifier tools with visibility gating) and [ui_state](https://pub.dev/packages/ui_state) (async UI state).
+
 ## 0.4.0
 
 The four scoped widget mixins collapse into two. Picking an entry point is now a single question — "am I writing a `StatelessWidget` or a `State`?" — instead of a 2×2 matrix whose second axis was never real.
