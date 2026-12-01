@@ -4,47 +4,18 @@
 
 # store_scope
 
-**Flutter 版的 Jetpack ViewModel** —— 绑定到 Widget 树、自动析构的依赖注入,零 codegen、无全局单例、不绑定响应式方案。
+给 Flutter 用的 Jetpack 风格 ViewModel。ViewModel 跟着页面创建、跟着页面释放；需要在页面之间共享的东西，可以活得和整个 App 一样久。不需要代码生成，也没有全局单例。
 
-> 📖 English docs: [README.md](README.md)
+store_scope 只管两件事：对象什么时候创建、什么时候释放（生命周期），以及对象之间怎么拿到彼此（依赖注入）。界面怎么跟着数据刷新，它不管：可以用 Flutter 自带的 `ValueNotifier`，也可以用 signals、bloc。
 
-写过 Android / iOS 的人对这套心智模型很熟:一个绑定到页面的 `ViewModel`,创建时跑 `init()`,页面销毁时自动清理。`store_scope` 把它原样带到 Flutter —— 一个绑定在 Widget 树上的小型 DI 容器 —— 然后就到此为止:它不替你选响应式方案、不生成代码、也绝不把你的对象塞进全局定位器。
+> English: [README.md](README.md)
 
-```dart
-final counterProvider = ViewModelProvider<CounterVm>((space) => CounterVm());
+同一个仓库里还有两个配套包。它们不依赖 store_scope，需要时再加：
 
-class CounterPage extends StatelessWidget with ScopedStatelessMixin {
-  const CounterPage({super.key});
+- [listenable_kit](https://pub.dev/packages/listenable_kit)：计算值、多源 builder，以及页面不在屏幕上时自动停止监听。
+- [ui_state_kit](https://pub.dev/packages/ui_state_kit)：用一个类型表示网络请求的加载中、成功、失败，并处理请求之间的竞态。
 
-  @override
-  Widget buildScoped(BuildContext context, StoreSpace space) {
-    final vm = space.bind(counterProvider); // 在此创建,随该 Widget 一起析构
-    return ValueListenableBuilder<int>(
-      valueListenable: vm.count,
-      builder: (_, value, __) => Text('$value'),
-    );
-  }
-}
-```
-
-## 为什么选 store_scope?
-
-大多数 Flutter 状态方案是"全家桶":选了库,就连同它的响应式模型、codegen 或全局状态一起接受。`store_scope` 只把真正难的那块 —— **作用域生命周期 + 依赖注入** —— 单独做好,其余交给你。
-
-| 能力 | store_scope | Riverpod | get_it | provider | GetX |
-| --- | :---: | :---: | :---: | :---: | :---: |
-| 绑树作用域自动析构 | ✅ | ✅ | ❌ | ⚠️ 手动 | ⚠️ |
-| 真正的 DI 容器(可组合依赖) | ✅ | ✅ | ✅ | ❌ 仅按类型 | ✅ 全局 |
-| Jetpack 式 `ViewModel`(`init`/`dispose`) | ✅ | ❌ | ❌ | ❌ | ⚠️ controller |
-| 带参数族(family) | ✅ `withArgument` | ✅ `family` | ⚠️ 参数 | ❌ | ⚠️ |
-| 零 codegen | ✅ | ❌ codegen 为主路径 | ✅ | ✅ | ✅ |
-| 响应式无关 | ✅ | ❌ `AsyncValue`/`ref.watch` | ✅ 无 | ❌ `ChangeNotifier` | ❌ `Obx`/Rx |
-| 无全局单例 | ✅ | ✅ | ❌ 定位器 | ✅ | ❌ 全局 |
-| 测试注入 / override | ✅ | ✅ | ⚠️ | ⚠️ | ⚠️ |
-
-`store_scope` 是唯一同时满足这些的:绑树自动析构 **+** 真 DI 容器 **+** 熟悉的 ViewModel **+** 零 codegen **+** 响应式无关 **+** 无全局单例。喜欢 signals/bloc/ValueNotifier 的人继续用自己的响应式;原生转 Flutter 的人继续用自己的 ViewModel。
-
-和 Riverpod、provider、get_it、GetX 的详细对比，见[与替代方案对比](https://github.com/z-chu/store_scope/blob/main/docs/comparison.zh-CN.md)。
+三个包怎么配合，见[仓库首页的快速上手](https://github.com/z-chu/store_scope/blob/main/README.zh-CN.md)。
 
 ## 安装
 
@@ -53,15 +24,21 @@ dependencies:
   store_scope: ^0.4.2
 ```
 
-## 快速开始
+## 快速上手
 
-**1. 在根部包一次 `StoreScope`。** 它为其下整棵子树持有一个 `Store`。
+下面写一个计数器页面：打开页面时创建 ViewModel，离开页面时释放。
+
+### 1. 在 App 最外层包一个 `StoreScope`
 
 ```dart
 void main() => runApp(const StoreScope(child: MyApp()));
 ```
 
-**2. 把状态放进 `ViewModel`**(或任意普通类)。响应式由你选 —— 这里用内置的 `ValueNotifier`。
+`StoreScope` 持有一个 `Store`，创建出来的实例都存放在这里。整个 App 包一次就够了。
+
+### 2. 写一个 ViewModel
+
+ViewModel 是继承 `ViewModel` 的普通 Dart 类，页面要用的状态放在它的字段里。这里用 Flutter 自带的 `ValueNotifier`：
 
 ```dart
 class CounterVm extends ViewModel {
@@ -73,7 +50,9 @@ class CounterVm extends ViewModel {
     // 初始化工作放这里：读参数、发起第一个请求。
   }
 
-  void increment() => count.value++;
+  void increment() {
+    count.value++;
+  }
 
   @override
   void dispose() {
@@ -83,14 +62,19 @@ class CounterVm extends ViewModel {
 }
 ```
 
-**3. 定义 Provider** —— 生命周期在这里一次性声明。
+`init()` 在创建之后执行一次，`dispose()` 在释放时执行一次。这两个方法都由 store_scope 调用，你不需要自己调。
+
+### 3. 定义 provider
+
+provider 描述怎么创建这个 ViewModel，一般写成顶层的 `final`：
 
 ```dart
-// 作用域级:最后一个绑定它的 Widget 销毁时自动析构。
-final counterProvider = ViewModelProvider<CounterVm>((space) => CounterVm());
+final counterProvider = ViewModelProvider((space) => CounterVm());
 ```
 
-**4. 绑定到 Widget 的作用域**并响应式读取。
+### 4. 在页面里取出来用
+
+页面混入 `ScopedStatelessMixin`，把 `build` 换成 `buildScoped`，就能拿到一个 `StoreSpace`，再用 `space.bind` 取出 ViewModel：
 
 ```dart
 class CounterPage extends StatelessWidget with ScopedStatelessMixin {
@@ -103,7 +87,9 @@ class CounterPage extends StatelessWidget with ScopedStatelessMixin {
       body: Center(
         child: ValueListenableBuilder<int>(
           valueListenable: vm.count,
-          builder: (_, value, __) => Text('Count: $value'),
+          builder: (context, count, child) {
+            return Text('$count');
+          },
         ),
       ),
       floatingActionButton: FloatingActionButton(
@@ -115,114 +101,110 @@ class CounterPage extends StatelessWidget with ScopedStatelessMixin {
 }
 ```
 
-`CounterPage` 离开 Widget 树时,它的作用域消亡,`CounterVm.dispose()` 自动执行,`ValueNotifier` 被关闭 —— 不需要手动清理,也不用在 `State` 里写 `dispose()` 样板。
+运行时发生的事：
 
-## 核心概念
+1. `CounterPage` 第一次 build 时，`space.bind(counterProvider)` 创建 `CounterVm`，并调用它的 `init()`。
+2. 之后每次 build 再调用 `space.bind`，拿到的都是同一个实例。
+3. `CounterPage` 离开 widget 树时，store_scope 调用 `CounterVm.dispose()`，`count` 被释放。你不需要在 `State` 里写 `dispose()`。
 
-### Store 与 StoreScope
+如果两个页面 bind 了同一个 provider，它们拿到的是同一个实例，等两个页面都离开以后才释放。
 
-`Store` 是一个 DI 容器:provider 到其活跃实例的映射。`StoreScope` Widget 为其子树创建并持有一个 Store;当该 Widget 被移除时,Store **unmount**,它持有的所有实例都被析构。
+## 实例活多久，在定义 provider 时决定
+
+实例活多久，写在定义 provider 的那一行，取用的地方不用再选。
 
 ```dart
-StoreScope(child: MyApp());                  // 默认 store
-StoreScope(overrides: [...], child: ...);    // 注入测试替身(见"测试")
-StoreScope(storeOwner: myOwner, child: ...); // 自定义 store owner
+// 跟着页面：最后一个 bind 它的页面离开时释放
+final counterProvider = ViewModelProvider((space) => CounterVm());
+
+// 跟着 App：第一次取用时创建，一直活到 StoreScope 被移除
+final cartProvider = ViewModelProvider.shared((space) => CartVm());
 ```
 
-在任意后代 context 中读取:
+跟着 App 的实例用 `share` 取，不需要页面的作用域：
 
 ```dart
-context.store;          // 最近的 Store(没有则抛错)
-context.storeOrNull;    // 或 null
-context.storeMounted;   // bool
+final cart = context.share(cartProvider);
 ```
 
-### Provider 与生命周期
+`share` 只接受用 `.shared` 定义的 provider，把跟着页面的 provider 传给它会直接编译报错。所以不会出现「本该跟着页面释放的实例，被当成全局的取走了」这种情况。
 
-**provider** 是创建实例的"配方"。**生命周期是定义时的属性,不是调用点的选择** —— 声明时就定死一次。
-
-```dart
-// 作用域级 —— 引用计数,最后一个绑定它的作用域消亡时析构。
-final repoProvider = Provider.from((space) => Repository());
-
-// Store 级 —— 惰性单例,活到 StoreScope unmount。
-final authProvider = Provider.shared((space) => Auth());
-```
-
-| 生命周期 | 定义方式 | 获取方式 |
-| --- | --- | --- |
-| **页面 / Widget 级** | `Provider.from` | `space.bind(p)` |
-| **功能 / 流程级**(跨多个页面) | `Provider.from` | `store.bindWith(p, featureScope)` —— `featureScope` 是你持有的 `DisposeStateNotifier`,流程结束时 `dispose` |
-| **App 级** | `Provider.shared` | `store.share(p)` / `context.share(p)` |
-
-`Store.share` 在**编译期**只接受 Store 级 provider(类型限定为 `SharedProvider`),所以你永远不会不带作用域就误读一个作用域级 provider。
-
-### 获取实例:`bind` 与 `share`
+不是 ViewModel 的普通对象，用 `Provider` 定义。它没有 `init()` 和 `dispose()`，需要清理时传一个 `disposer`：
 
 ```dart
-// 作用域级:由 scope 跟踪,最后一个 scope 析构时实例随之析构。
-final repo = space.bind(repoProvider);
-final repo = store.bindWith(repoProvider, someListenable);
-
-// Store 级:无需作用域。
-final auth = store.share(authProvider);
-final auth = context.share(authProvider);
-```
-
-**返回值可以不接。** 只想把 provider 的生命周期挂到当前作用域、不打算用实例时,直接把变量去掉即可 —— `bind` 有意不加 `@useResult`,单独一条调用语句不会有任何分析器告警:
-
-```dart
-space.bind(analyticsProvider); // 只关联生命周期,别的什么都不做
-```
-
-同一作用域重复 `bind` 同一个 provider 是幂等的(不会多加一次引用计数),所以在 `build` 里每帧调也安全。但别写成 `late final x = space.bind(p);` —— 惰性字段的值没人读就永远不会初始化,等于没绑定;保持它是一条会立即执行的语句。
-
-### 带参数(family)
-
-`Provider.withArgument` 构建一个按参数**值**去重的族(深比较,所以 `List`/`Map`/`Set` 作为参数也能当 key)。`withArgument` ~ `withArgument6` 支持最多 6 个位置参数。
-
-```dart
-final userProvider = Provider.withArgument<User, int>(
-  (space, id) => User(id),
+// 跟着页面
+final databaseProvider = Provider.from(
+  (space) => Database(),
+  disposer: (db) => db.close(),
 );
 
-final user = space.bind(userProvider(42)); // 作用域级
+// 跟着 App
+final shopApiProvider = Provider.shared((space) => ShopApi());
 ```
 
-在定义时加上 **`.asShared`**,这个族就变成 Store 级 —— 每个不同参数一个实例,活到 unmount:
+| 活多久 | 定义 | 取用 |
+|---|---|---|
+| 跟着页面 | `ViewModelProvider(...)` / `Provider.from(...)` | `space.bind(p)` |
+| 跟着一段流程（跨好几个页面） | `ViewModelProvider(...)` / `Provider.from(...)` | `store.bindWith(p, scope)`：`scope` 是你自己持有的 `DisposeStateNotifier`，流程结束时调用它的 `dispose()` |
+| 跟着 App | `ViewModelProvider.shared(...)` / `Provider.shared(...)` | `context.share(p)` / `space.share(p)` |
+
+关于 `bind` 还有两点：
+
+- **同一个页面里重复 bind 同一个 provider 没有副作用**，不会多算一次引用，所以直接写在 `build` 里就行。
+- **返回值可以不接。** 只想让某个实例跟着当前页面活、暂时不用它时，写 `space.bind(analyticsProvider);` 就行，分析器不会报警告。但不要写成 `late final x = space.bind(p);`：`late` 字段没人读就不会执行，等于没有 bind。
+
+## 带参数的 provider
+
+详情页要按商品 id 区分实例时，用 `withArgument`：
 
 ```dart
-final userProvider =
-    Provider.withArgument<User, int>((space, id) => User(id)).asShared;
+final productDetailProvider = ViewModelProvider.withArgument(
+  (space, String id) => ProductDetailVm(id),
+);
 
-final user = store.share(userProvider(42)); // 按 id 去重的单例
-// userProvider(42) 与 userProvider(7) 是不同实例。
+final vm = space.bind(productDetailProvider('42'));
 ```
 
-> 一个工厂要么是作用域级(`bind`)、要么是 Store 级(`.asShared`)—— 定义时定死一次,不在调用点混用。
+参数相等就是同一个实例：`productDetailProvider('42')` 不管在哪里 bind，拿到的都是同一个；`productDetailProvider('7')` 是另一个。参数按值比较，`List`、`Map`、`Set` 也按内容比较。最多支持 6 个参数（`withArgument` 到 `withArgument6`）。
 
-### ViewModel
+想让每个参数对应的实例跟着 App 活，在定义时加 `.asShared`，然后用 `share` 取：
 
-`ViewModel` 是 Jetpack 风格的状态持有者,带确定性清理。
+```dart
+final userProvider = Provider.withArgument(
+  (space, int id) => User(id),
+).asShared;
+
+final user = context.share(userProvider(42));
+```
+
+一个 provider 要么跟着页面，要么跟着 App，在定义时就定下来，取用的地方不能混用。
+
+## ViewModel 的 `init()` 和 `dispose()`
+
+一个更完整的例子：打开页面时订阅数据、开始定时刷新，离开页面时全部停掉。
 
 ```dart
 class FeedVm extends ViewModel {
+  FeedVm(this._repo);
+  final FeedRepository _repo;
+
   final items = ValueNotifier<List<Item>>([]);
-  StreamSubscription<Event>? _sub;
+  StreamSubscription<List<Item>>? _sub;
   Timer? _timer;
 
   @override
   void init() {
     super.init();
-
-    // 初始化工作放这里:订阅、发起第一次加载。
-    _sub = repo.stream.listen(_onData);
-    _timer = Timer.periodic(const Duration(seconds: 5), (_) => refresh());
+    _sub = _repo.watchItems().listen((list) {
+      items.value = list;
+    });
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) {
+      _repo.reload();
+    });
   }
 
   @override
   void dispose() {
-    // 释放自己创建的资源,再交给基类收尾。
     _sub?.cancel();
     _timer?.cancel();
     items.dispose();
@@ -230,122 +212,141 @@ class FeedVm extends ViewModel {
   }
 }
 
-final feedProvider = ViewModelProvider<FeedVm>((space) => FeedVm());
-final appFeedProvider = ViewModelProvider.shared<FeedVm>((space) => FeedVm());
-```
+final feedRepositoryProvider = Provider.shared((space) => FeedRepository());
 
-`init()` 在创建时执行一次,`dispose()` 在绑定作用域消亡或 store unmount 时执行一次。两个钩子都由 provider 调用,你不需要自己调。如果某个资源是在 `init()` **之后**才出现的(你重启的轮询、重新建立的订阅),把它的清理交给 `addCloseable` / `addKeyedCloseable` / `addSubscription`,别存在字段里 —— 它们都在同一个 `dispose()` 里执行。`ViewModelProvider` 同样支持 `.withArgument*` 和 `.asShared`,与 `Provider` 一致。
-
-### 依赖组合(级联析构)
-
-provider 的 body 会拿到一个 `StoreSpace`,因此可以 `bind` 自己的依赖。子实例被绑到**父实例的作用域**上,于是**它们随父一起析构** —— 组合就是普通 Dart 代码,没有图 DSL,可断点可调试。
-
-```dart
-final profileProvider = ViewModelProvider<ProfileVm>((space) {
-  final user = space.bind(userProvider(42));     // 子依赖
-  final settings = space.bind(settingsProvider); // 子依赖
-  return ProfileVm(user, settings);
-});
-// ProfileVm 析构时,user 与 settings 也一并释放。
-```
-
-### Widget 树里的作用域
-
-按你要写的 Widget 类型挑一个入口:
-
-```dart
-// StatelessWidget,拿到 StoreSpace:
-class A extends StatelessWidget with ScopedStatelessMixin {
-  @override
-  Widget buildScoped(BuildContext context, StoreSpace space) =>
-      Text(space.bind(p).label);
-}
-
-// StatefulWidget,通过 `space` getter 拿到 StoreSpace:
-class B extends StatefulWidget { /* ... */ }
-class _BState extends State<B> with ScopedStateMixin {
-  @override
-  Widget build(BuildContext context) => Text(space.bind(p).label);
-}
-
-// 内联,不新建类:
-ScopedBuilder(
-  builder: (context, space, child) => Text(space.bind(p).label),
+final feedProvider = ViewModelProvider(
+  (space) => FeedVm(space.share(feedRepositoryProvider)),
 );
 ```
 
-不需要再做第二道选择:如果你要的是裸 `Listenable` 作用域而不是 space —— 比如调用 `context.store.bindWith(p, scope)`,或者把生命周期交给别的对象 —— 用 `space.scope` 即可(`ScopedStateMixin` 另外直接暴露了 `scope` getter)。
+在 `init()` 里开始的东西，都在 `dispose()` 里停掉，`dispose()` 的最后调用 `super.dispose()`。
 
-**`AutoStoreWidget`** 为自己的子树持有一个**全新的** `Store`(适合自包含的页面或流程):
+如果某个资源是在 `init()` 之后才创建的，比如中途重新开始的轮询，也可以用 `addCloseable`、`addSubscription` 或 `addKeyedCloseable` 把清理方法交给 ViewModel，它们会在同一个 `dispose()` 里执行。
+
+## provider 之间的依赖
+
+provider 的创建函数会收到一个 `StoreSpace`，可以在里面 bind 别的 provider：
 
 ```dart
-class FeaturePage extends AutoStoreWidget {
-  const FeaturePage({super.key});
+final repositoryProvider = Provider.from((space) => Repository());
+
+final profileProvider = ViewModelProvider((space) {
+  final repository = space.bind(repositoryProvider);
+  return ProfileVm(repository);
+});
+```
+
+这里 bind 到的 `Repository` 挂在 `ProfileVm` 身上，而不是挂在页面上。`ProfileVm` 释放时，`Repository` 也跟着释放（前提是没有别的地方还 bind 着它）。
+
+释放的顺序是由内往外：`Repository` 会在 `ProfileVm.dispose()` **之前**释放。所以不要在 `ProfileVm.dispose()` 里再去用 `repository`。
+
+跟着 App 的依赖用 `space.share` 取，它不会跟着 `ProfileVm` 释放。
+
+## 在 widget 里拿到 `StoreSpace`
+
+按你要写的 widget 选一种：
+
+```dart
+// StatelessWidget：混入 ScopedStatelessMixin，实现 buildScoped
+class CounterPage extends StatelessWidget with ScopedStatelessMixin {
+  const CounterPage({super.key});
+
+  @override
+  Widget buildScoped(BuildContext context, StoreSpace space) {
+    final vm = space.bind(counterProvider);
+    return CounterView(vm: vm);
+  }
+}
+
+// StatefulWidget：State 混入 ScopedStateMixin，直接用 space
+class _CounterPageState extends State<CounterPage> with ScopedStateMixin {
   @override
   Widget build(BuildContext context) {
-    final vm = context.share(featureVmProvider); // 活得和本页一样久
-    return /* ... */;
+    final vm = space.bind(counterProvider);
+    return CounterView(vm: vm);
+  }
+}
+
+// 不想新建一个类：用 ScopedBuilder
+ScopedBuilder(
+  builder: (context, space, child) {
+    final vm = space.bind(counterProvider);
+    return CounterView(vm: vm);
+  },
+)
+```
+
+需要的是一个 `Listenable` 形式的作用域时，比如调用 `context.store.bindWith(p, scope)`，用 `space.scope`。`ScopedStateMixin` 也直接提供了 `scope`。
+
+**`AutoStoreWidget`** 自己持有一个新的 `Store`，适合一个独立的页面或流程。在它里面 `share` 出来的实例，活得和这个页面一样久：
+
+```dart
+class CheckoutPage extends AutoStoreWidget {
+  const CheckoutPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.share(checkoutProvider); // 离开这个页面时释放
+    return CheckoutView(vm: vm);
   }
 }
 ```
 
-## 响应式由你决定
+需要 `State` 时，用 `AutoStoreStatefulWidget`。
 
-`store_scope` **不**自带任何响应式。它负责管理*有哪些对象、活多久*;*UI 怎么更新*完全由你选。几个范例:
+## 搭配其他响应式库
 
-**ValueNotifier**(内置):
+store_scope 不关心 ViewModel 里用什么响应式类型。写法都一样：放进 ViewModel，在 `dispose()` 里释放，页面用那个库自己的 builder。
 
-```dart
-class CounterVm extends ViewModel {
-  final count = ValueNotifier(0);
-  @override
-  void dispose() { count.dispose(); super.dispose(); }
-}
-
-ValueListenableBuilder<int>(
-  valueListenable: space.bind(counterProvider).count,
-  builder: (_, value, __) => Text('$value'),
-);
-```
-
-**signals**([signals.dev](https://pub.dev/packages/signals)):
+**signals**（[signals](https://pub.dev/packages/signals)）：
 
 ```dart
 class CounterVm extends ViewModel {
   final count = signal(0);
+
   @override
-  void dispose() { count.dispose(); super.dispose(); }
+  void dispose() {
+    count.dispose();
+    super.dispose();
+  }
 }
 
-Watch((_) => Text('${space.bind(counterProvider).count.value}'));
+SignalBuilder(
+  builder: (context) => Text('${space.bind(counterProvider).count.value}'),
+)
 ```
 
-**flutter_bloc** —— 把 Bloc/Cubit 放进 ViewModel:
+**flutter_bloc**：
 
 ```dart
 class CounterVm extends ViewModel {
   final cubit = CounterCubit();
+
   @override
-  void dispose() { cubit.close(); super.dispose(); }
+  void dispose() {
+    cubit.close();
+    super.dispose();
+  }
 }
 
 BlocBuilder<CounterCubit, int>(
   bloc: space.bind(counterProvider).cubit,
-  builder: (_, count) => Text('$count'),
-);
+  builder: (context, count) => Text('$count'),
+)
 ```
 
-套路始终一样:把你的响应式原语放进 `ViewModel`,在 `dispose()` 里释放它,`store_scope` 保证这个时机是对的。
+## 测试
 
-## 测试:替换 Provider(override)
+### 把依赖换成假的
 
-在不改动业务代码的前提下,把任意 provider 换成 fake/mock —— Widget 测试用 `StoreScope(overrides: ...)`,纯 Dart 测试用 `StoreImpl(overrides: ...)`。
+用 `overrides` 把某个 provider 换成假的实现，业务代码不用改。widget 测试用 `StoreScope(overrides: ...)`，纯 Dart 测试用 `StoreImpl(overrides: ...)`：
 
 ```dart
-final repositoryProvider =
-    Provider.shared<Repository>((space) => RealRepository());
+final repositoryProvider = Provider.shared<Repository>(
+  (space) => RealRepository(),
+);
 
-testWidgets('使用 fake 数据', (tester) async {
+testWidgets('显示假数据', (tester) async {
   await tester.pumpWidget(
     StoreScope(
       overrides: [repositoryProvider.overrideWithValue(FakeRepository())],
@@ -357,37 +358,45 @@ testWidgets('使用 fake 数据', (tester) async {
 
 test('纯 Dart', () {
   final store = StoreImpl(
-    overrides: [repositoryProvider.overrideWith((space) => FakeRepository())],
+    overrides: [repositoryProvider.overrideWithValue(FakeRepository())],
   );
   expect(store.share(repositoryProvider), isA<FakeRepository>());
 });
 ```
 
-**按意图选:**
+有两种替换方式：
 
-| 我想干什么 | 就这么写 |
-|---|---|
-| 测真实 ViewModel —— 它的行为、`init()`、清理 | 换掉它的**依赖**,别换 ViewModel:<br>`repoProvider.overrideWithValue(FakeRepo())` |
-| 往树里塞一个现成的 fake | `vmProvider.overrideWithValue(fake)` |
-| fake 需要 `StoreSpace`,或它的初始化都在 `init()` 里 | `vmProvider.overrideWith(`<br>`  (space) => Fake(space)..init(),`<br>`  dispose: (vm) => vm.dispose(),`<br>`)` |
+- `overrideWithValue(fake)`：直接给一个现成的实例，大多数情况用这个。
+- `overrideWith((space) => fake, dispose: ...)`：给一个创建函数。假的实现自己也要 bind 或 share 别的依赖时用它，因为只有在创建函数里才拿得到 `StoreSpace`。
 
-两个入口:
+### 想测 ViewModel 本身，就只替换它的依赖
 
-- **`overrideWithValue(fake)`** —— 直接给一个现成实例。注入 mock 的首选。
-- **`overrideWith((space) => fake, dispose: ...)`** —— 用工厂替换创建逻辑,fake 因此可以 `space.bind` / `space.share` 自己的依赖(这是 `overrideWithValue` 做不到的)。
+替换 ViewModel 的依赖，ViewModel 用真的。这样它的 `init()`、`dispose()` 都和线上一样执行：
 
-### 一条规则,没有例外
+```dart
+final repoProvider = Provider.shared<Repo>((space) => HttpRepo());
 
-**override 交给 Store 的是一个惰性替身。** Store 只在原 provider 被请求的地方把它返回出去,**从不运行它的生命周期** —— 覆盖 `ViewModelProvider` 时,fake 的 `init()` / `dispose()` *不会*被调用。fake 是你造的,就归你管。没有任何开关能改变这一点。
+final userVmProvider = ViewModelProvider(
+  (space) => UserVm(space.share(repoProvider)),
+);
 
-这是刻意的:fake 天生会被复用 —— 在测试顶部 `final` 捕获一次、多个 case 共用、或者工厂在 Store 需要重建实例时再跑一遍。如果容器擅自 dispose 它,下一轮拿到的就是一个死对象,而报错的位置离病根十万八千里。
+// 只换掉 Repo，UserVm 还是真的
+StoreScope(
+  overrides: [repoProvider.overrideWithValue(FakeRepo())],
+  child: const MyApp(),
+);
+```
 
-fake 的钩子真的要跑,自己调就是了。fake 不需要 `StoreSpace` 时,注入前调:
+### 替换掉的 ViewModel，store_scope 不会调用它的 `init()` 和 `dispose()`
+
+如果把整个 ViewModel 换成假的，store_scope 只负责在需要它的地方把它交出去，不会调用它的 `init()` 和 `dispose()`。这是故意的：假的实例常常在测试开头创建一次，被好几个用例共用；如果 store_scope 帮你 dispose 了它，下一个用例拿到的就是一个已经释放的对象，报错的位置会离真正的原因很远。谁创建的实例，谁负责它的生命周期。
+
+需要执行这两个方法时，自己调。假的实现不需要 `StoreSpace` 时，在注入之前调：
 
 ```dart
 final fake = FakeUserVm();
-fake.init();                 // fake 的 init() 里有初始状态就调
-addTearDown(fake.dispose);   // 需要它的清理就调
+fake.init();               // init() 里有初始状态时调用
+addTearDown(fake.dispose); // 需要清理时调用
 
 StoreScope(
   overrides: [userVmProvider.overrideWithValue(fake)],
@@ -395,80 +404,62 @@ StoreScope(
 );
 ```
 
-**如果 fake 的初始化逻辑几乎都在 `init()` 里**(在里面绑依赖、起订阅),那它需要一个活的 `StoreSpace` —— 而 `StoreSpace` 只在工厂里存在。这时把钩子放进工厂:
+假的实现在 `init()` 里要 bind 依赖时，它需要一个 `StoreSpace`，就把这两个调用写进 `overrideWith`：
 
 ```dart
 StoreScope(
   overrides: [
     userVmProvider.overrideWith(
-      (space) => FakeUserVm(space)..init(),  // 这里的 space 是活的
-      dispose: (vm) => vm.dispose(),         // Store 会在销毁时执行这个
+      (space) => FakeUserVm(space)..init(),
+      dispose: (vm) => vm.dispose(), // Store 释放实例时执行
     ),
   ],
   child: const MyApp(),
 );
 ```
 
-这就是完整的生产生命周期,只不过摊开成两行看得见的代码,而不是藏在容器里。`init()` 里的 `space.bind` 照样挂在实例自己的 scope 上,销毁时正常级联。
+这种写法要在创建函数里**新建**实例，不要返回外面已经创建好的那一个：创建函数可能会被调用不止一次，那样 `init()` 就执行了两遍。
 
-代价也留在明处:用这个写法就在工厂里**造新实例**,别返回外面捕获的单例 —— `create` 可能被再次调用(scope 死掉后重新绑定),那样 `init()` 会跑第二遍。
+另外两点：
 
-### 想验证**真实**的生命周期
+- 带参数的 provider 按参数值替换：`userProvider(42).overrideWithValue(...)` 只替换 `userProvider(42)`，`userProvider(7)` 还是真的。
+- `overrides` 只在创建 `Store` 时读取一次。运行中想换，要给 `StoreScope` 一个新的 `key`（或新的 `storeOwner`），让它重建 `Store`。
 
-如果你要验的是 `init()` 有没有跑、`dispose()` 有没有真的清理、ViewModel 有没有随作用域消亡 —— **那就根本别 override 这个 ViewModel。** 换掉它绑定的依赖,让真实 VM 跑起来,它走的就是完整的生产路径,钩子一个不落:
+## 生命周期规则汇总
 
-```dart
-final repoProvider = Provider.shared<Repo>((space) => HttpRepo());
+- 跟着页面的实例按「有几个作用域 bind 了它」计数，最后一个作用域消失时才释放。
+- 跟着 App 的实例（`.shared`）不挂在任何页面上，一直活到 `StoreScope` 被移除。
+- 移除 `StoreScope` 时，它的 `Store` 里所有实例都会被释放，跟着页面的和跟着 App 的都一样。
+- ViewModel 释放时执行 `dispose()`，用 `addCloseable`、`addSubscription`、`addKeyedCloseable` 登记的清理也在这时执行。
+- 作用域消失引起的释放是由内往外的：一个实例 bind 的依赖，会在它自己的 `dispose()` 之前释放。移除 `StoreScope` 时则按创建顺序逐个释放，不做这种级联。这两种情况下都不要依赖释放的先后顺序。
+- 用 `overrides` 注入的实例不受上面这些规则管理：store_scope 不会调用它的 `init()` 和 `dispose()`。
 
-final userVmProvider = ViewModelProvider<UserVm>(
-  (space) => UserVm(space.share(repoProvider)),  // 依赖走容器
-);
+## 和其他方案的区别
 
-// 只换叶子,保留真实 ViewModel:init() / dispose() 照常执行。
-StoreScope(
-  overrides: [repoProvider.overrideWithValue(FakeRepo())],
-  child: const MyApp(),
-);
-```
-
-一句话:想把 ViewModel **排除在**测试之外就 override 它;想把 ViewModel **放在**测试之下就 override 它的依赖。
-
-> 带参数的 provider 按**值**匹配:`userProvider(42).overrideWithValue(...)` 只覆盖 `userProvider(42)`,`userProvider(7)` 仍走真实实现。
->
-> override 在 Store 创建时读取一次;运行期更换需要给 `StoreScope` 一个新的 `key`(或新的 `storeOwner`)以重建 Store。
-
-## 生命周期速览
-
-- **作用域级**实例按所有绑定它的作用域做引用计数;只有**最后一个**作用域消亡时才析构。
-- **Store 级**(`shared`)实例从不绑定 Widget 作用域,活到 `StoreScope` unmount。
-- 移除 `StoreScope` 会 unmount 它的 store,并析构**所有**实例 —— shared 和 scoped 都一样。
-- `ViewModel.dispose()` 在析构时确定性地执行 —— 通过 `addCloseable` / `addSubscription` / `addKeyedCloseable` 登记的清理也一样。
-- **由 scope 驱动的**析构是**由内向外**的:绑定 scope 死亡时,实例的依赖级联(创建时 `space.bind` 的所有东西)在它自己的 `dispose()` **之前**就已经释放完。所以别在关闭流程里再去碰绑定的依赖 —— 那时候它已经没了。(`unmount()` 不跑级联,按创建顺序逐个析构,所以那条路径上同样别依赖析构顺序。)
-- **override 不在上述规则之内。** 上面说的全都是 Store **自己创建**的实例。注入的 fake 是你创建的,Store 只负责把它返回出去 —— 从不对它调 `init()` 或 `dispose()`。谁创建实例,谁持有它的生命周期(见上文「测试:替换 Provider」一节)。
+Riverpod 把依赖注入和响应式绑在一起，官方推荐用代码生成；get_it 是全局注册表，实例不会跟着页面释放；GetX 也是全局注册表，controller 什么时候删除取决于路由和 Bindings 的配置；provider 按类型查找，没有 ViewModel 式的 `init()` / `dispose()`。store_scope 只做作用域生命周期和依赖注入，状态用什么响应式类型由你决定。逐项对比见[与替代方案对比](https://github.com/z-chu/store_scope/blob/main/docs/comparison.zh-CN.md)。
 
 ## API 速查
 
 | | |
-| --- | --- |
-| `StoreScope({child, overrides, storeOwner})` | 为子树持有一个 `Store` |
-| `Provider.from((space) => x)` | 作用域级 provider |
-| `Provider.shared((space) => x)` | Store 级 provider |
-| `Provider.withArgument<T, A>(...)` | 参数族(`…2`–`…6`) |
-| `factory.asShared` | 把参数族变成 Store 级 |
-| `ViewModelProvider<T>((space) => vm)` | 作用域级 ViewModel(另有 `.shared`、`.withArgument*`、`.asShared`) |
-| `space.bind(p)` | 绑定到当前 space 获取 |
-| `store.bindWith(p, listenable)` | 绑定到任意 `Listenable` 获取 |
-| `store.share(p)` / `context.share(p)` | 获取 Store 级实例 |
-| `p.overrideWithValue(v)` / `p.overrideWith(...)` | 测试替身 |
-| `ScopedStatelessMixin` / `ScopedStateMixin` | 在 Widget 里拿 `StoreSpace` |
-| `ScopedBuilder` | 内联作用域 builder |
-| `AutoStoreWidget` / `AutoStoreStatefulWidget` | 自带独立 store 的 Widget |
-| `DisposeStateNotifier` | 可作自定义作用域的可析构 `Listenable` |
+|---|---|
+| `StoreScope({child, overrides, storeOwner})` | 给子树持有一个 `Store` |
+| `ViewModelProvider((space) => vm)` | 跟着页面的 ViewModel（另有 `.shared`、`.withArgument*`、`.asShared`） |
+| `Provider.from((space) => x, disposer: ...)` | 跟着页面的普通对象 |
+| `Provider.shared((space) => x, disposer: ...)` | 跟着 App 的普通对象 |
+| `Provider.withArgument(...)` | 带参数的 provider（`…2` 到 `…6`） |
+| `.asShared` | 让带参数的 provider 跟着 App |
+| `space.bind(p)` | 取跟着当前作用域的实例 |
+| `store.bindWith(p, listenable)` | 取跟着任意 `Listenable` 的实例 |
+| `context.share(p)` / `space.share(p)` / `store.share(p)` | 取跟着 App 的实例 |
+| `p.overrideWithValue(v)` / `p.overrideWith(...)` | 测试时替换 |
+| `ScopedStatelessMixin` / `ScopedStateMixin` / `ScopedBuilder` | 在 widget 里拿到 `StoreSpace` |
+| `AutoStoreWidget` / `AutoStoreStatefulWidget` | 自己持有一个 `Store` 的 widget |
+| `DisposeStateNotifier` | 可以当作自定义作用域的 `Listenable` |
+| `context.store` / `context.storeOrNull` / `context.storeMounted` | 读取最近的 `Store` |
 
 ## 示例
 
-可运行的 demo 在 [`example/`](example)。覆盖全部功能的真机集成测试在
-[`example/integration_test/`](example/integration_test),运行:
+能直接运行的示例在 [`example/`](example)。覆盖全部功能的真机集成测试在 [`example/integration_test/`](example/integration_test)，运行：
 
 ```bash
 cd example && flutter test integration_test -d <device-id>
@@ -476,13 +467,9 @@ cd example && flutter test integration_test -d <device-id>
 
 ## 参与贡献
 
-欢迎提 issue 和 PR。本包无 codegen,运行时依赖仅有 Flutter 和 `equatable`;`flutter test` 跑单元测试,`example/` 下的 `flutter test integration_test` 跑真机测试。
-
-## 许可
-
-[MIT](LICENSE)
+欢迎提 issue 和 PR。本包没有代码生成，运行时只依赖 Flutter 和 `equatable`。`flutter test` 跑单元测试，在 `example/` 下运行 `flutter test integration_test` 跑真机测试。
 
 ## 了解更多
 
-- 交互式文档与问答:<https://zread.ai/z-chu/store_scope>
-- English docs: [README.md](README.md)
+- 交互式文档与问答：<https://zread.ai/z-chu/store_scope>
+- [License：MIT](LICENSE)

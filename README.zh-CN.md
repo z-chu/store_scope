@@ -8,7 +8,7 @@
 
 ## 概述
 
-**store_scope** 是 Flutter 版的 Jetpack ViewModel：一个作用于 widget 树范围的**依赖注入容器**。ViewModel 随页面创建、随页面释放，不需要代码生成，也没有全局单例。它只解决状态管理里真正棘手的那部分，**作用域生命周期与依赖注入**，刻意不提供自己的响应式模型，状态直接用 Flutter 自带的 `ValueNotifier` 存放。
+**store_scope** 是给 Flutter 用的 Jetpack 风格 ViewModel：一个作用于 widget 树范围的**依赖注入容器**。ViewModel 随页面创建、随页面释放，不需要代码生成，也没有全局单例。它只解决状态管理里真正棘手的那部分，**作用域生命周期与依赖注入**，刻意不提供自己的响应式模型，状态直接用 Flutter 自带的 `ValueNotifier` 存放。
 
 同一个仓库里还有两个配套包，补上 `ValueNotifier` 在实际项目里缺的东西：**listenable_kit** 提供计算值、多源 builder，以及页面不在屏幕上时自动停止监听的能力（类似 LiveData）；**ui_state_kit** 用一个类型描述网络请求的加载中、成功、失败，并处理请求之间的竞态。三个包互不依赖，可以只用其中一个。
 
@@ -201,33 +201,79 @@ ValueListenableBuilder<UiState<List<Product>>>(
 
 ### 4. 页面不可见时停止监听
 
-底部导航通常用 `IndexedStack`，所有 tab 会同时留在 widget 树里，看不见的 tab 也照样在重建。用 `VisibilityScope` 标出每个 tab：
+底部导航一般用 `IndexedStack`。它会把所有 tab 都留在 widget 树里，看不见的 tab 照样在监听数据、照样在重建。
+
+第一步，在放底部导航的页面里，用 `VisibilityScope` 把每个 tab 包起来：
 
 ```dart
-final tab = ValueNotifier(0); // 当前选中的 tab，放在 State 里
+class _HomePageState extends State<HomePage> {
+  // 当前选中的 tab。VisibilityScope 要监听它，所以用 ValueNotifier，不用 int
+  final tab = ValueNotifier(0);
 
-IndexedStack(
-  index: tab.value,
-  children: [
-    VisibilityScope.indexed(index: 0, currentIndex: tab, child: const ProductsPage()),
-    VisibilityScope.indexed(index: 1, currentIndex: tab, child: const OrdersPage()),
-  ],
-)
+  @override
+  void dispose() {
+    tab.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: IndexedStack(
+        index: tab.value,
+        children: [
+          VisibilityScope.indexed(index: 0, currentIndex: tab, child: const ProductsPage()),
+          VisibilityScope.indexed(index: 1, currentIndex: tab, child: const OrdersPage()),
+        ],
+      ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: tab.value,
+        onTap: (index) {
+          setState(() {
+            tab.value = index;
+          });
+        },
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.store), label: '商品'),
+          BottomNavigationBarItem(icon: Icon(Icons.receipt), label: '订单'),
+        ],
+      ),
+    );
+  }
+}
 ```
 
-然后在 tab 里把 `ValueListenableBuilder` 换成 listenable_kit 的 `.build`，builder 里的代码不用改：
+`VisibilityScope.indexed(index: 0, currentIndex: tab, ...)` 的意思是：`tab.value` 等于 0 时，这个 tab 在屏上。
+
+第二步，在 `ProductsPage` 里，把上一节的 `ValueListenableBuilder` 换成 listenable_kit 的 `.build`：
 
 ```dart
+// 之前
+ValueListenableBuilder<UiState<List<Product>>>(
+  valueListenable: vm.visibleProducts,
+  builder: (context, state, child) {
+    // 按 state 返回不同的 widget
+  },
+)
+
+// 之后
 vm.visibleProducts.build((state) {
-  // 和上一节 builder 里的代码一样
+  // 按 state 返回不同的 widget，代码照搬
 })
 ```
 
-`.build` 和 `ValueListenableBuilder` 的区别在于：商品 tab 被切走后，它会停止监听 `visibleProducts`；`visibleProducts` 没有了监听者，也就不再计算。切回来时，`.build` 用最新的值重建一次。
+`.build` 的回调只收到 `state` 一个参数，里面的代码不用改。
+
+`.build` 不需要你传任何和可见性有关的参数。它会沿着 widget 树往上，找到最近的 `VisibilityScope`，也就是包着 `ProductsPage` 的那一个，然后：
+
+- 切到「订单」：`ProductsPage` 还留在 `IndexedStack` 里，但 `.build` 不再监听 `visibleProducts`。`visibleProducts` 没有了监听者，也就不再计算。
+- 切回「商品」：`.build` 重新开始监听，并用最新的值重建一次。
+
+如果用的是 Flutter 自带的 `ValueListenableBuilder`，切走以后它还会一直监听、一直重建。
 
 ![Tab 1 在屏上时监听中，数据变了就重建；切到 Tab 2 后，Tab 1 仍在 IndexedStack 里，但已暂停，不监听也不计算；切回时用最新数据重建一次](docs/images/tabs.zh.svg)
 
-页面被新路由盖住、App 退到后台时也是一样。判断「被路由盖住」用的是 Flutter 本身的 `TickerMode`，所以不需要注册 `NavigatorObserver`。
+页面被新打开的整页路由完全盖住，或者 App 退到后台时，`.build` 也会停止监听。dialog 和 bottom sheet 没有完全盖住页面，不算。这些都不需要额外写代码：判断「被盖住」用的是 Flutter 自带的 `TickerMode`，不需要注册 `NavigatorObserver`。
 
 ### 5. 跨页面共享
 
@@ -236,7 +282,14 @@ vm.visibleProducts.build((state) {
 ```dart
 class CartVm extends ViewModel {
   final items = ListNotifier<Product>();
+
   void add(Product p) => items.add(p);
+
+  @override
+  void dispose() {
+    items.dispose();
+    super.dispose();
+  }
 }
 
 final cartProvider = ViewModelProvider.shared((space) => CartVm());
@@ -294,7 +347,7 @@ await tester.pumpWidget(
 | 获取依赖 | `Get.find()` | `ref.read(…)` | `space.share(…)` |
 | 加载、出错 | `StateMixin` / `RxStatus` | `AsyncValue` | `UiState` |
 
-区别主要在状态本身：这里用的是 Flutter 自带的 `ValueNotifier`，store_scope 只负责创建和释放。如果项目里已经在用 bloc 或 signals，也可以把它们放进 ViewModel，由 store_scope 管理生命周期，具体写法见 [store_scope 的文档](packages/store_scope/README.zh-CN.md)。
+区别主要在状态本身：这里用的是 Flutter 自带的 `ValueNotifier`，store_scope 只负责创建和释放。如果项目里已经在用 bloc 或 signals，也可以把它们放进 ViewModel，由 store_scope 管理生命周期，具体写法见 [store_scope 的文档](packages/store_scope/README.zh-CN.md#搭配其他响应式库)。
 
 ## 更多
 

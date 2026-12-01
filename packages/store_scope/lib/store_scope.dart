@@ -38,7 +38,7 @@
 ///     final vm = space.bind(counterProvider); // disposed with this widget
 ///     return ValueListenableBuilder<int>(
 ///       valueListenable: vm.count,
-///       builder: (_, value, __) => Text('$value'),
+///       builder: (context, value, child) => Text('$value'),
 ///     );
 ///   }
 /// }

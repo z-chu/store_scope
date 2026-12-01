@@ -241,41 +241,93 @@ ValueListenableBuilder<UiState<List<Product>>>(
 
 ### 4. Stop listening when the page is hidden
 
-Bottom navigation is usually an `IndexedStack`, which keeps every tab in the
-widget tree, so hidden tabs keep rebuilding. Mark each tab with a
+Bottom navigation is usually an `IndexedStack`. It keeps every tab in the
+widget tree, so hidden tabs keep listening to their data and keep rebuilding.
+
+First, in the page that holds the bottom navigation, wrap each tab in a
 `VisibilityScope`:
 
 ```dart
-final tab = ValueNotifier(0); // the selected tab, kept in a State
+class _HomePageState extends State<HomePage> {
+  // The selected tab. VisibilityScope listens to it, so it is a
+  // ValueNotifier rather than an int.
+  final tab = ValueNotifier(0);
 
-IndexedStack(
-  index: tab.value,
-  children: [
-    VisibilityScope.indexed(index: 0, currentIndex: tab, child: const ProductsPage()),
-    VisibilityScope.indexed(index: 1, currentIndex: tab, child: const OrdersPage()),
-  ],
-)
+  @override
+  void dispose() {
+    tab.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: IndexedStack(
+        index: tab.value,
+        children: [
+          VisibilityScope.indexed(index: 0, currentIndex: tab, child: const ProductsPage()),
+          VisibilityScope.indexed(index: 1, currentIndex: tab, child: const OrdersPage()),
+        ],
+      ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: tab.value,
+        onTap: (index) {
+          setState(() {
+            tab.value = index;
+          });
+        },
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.store), label: 'Products'),
+          BottomNavigationBarItem(icon: Icon(Icons.receipt), label: 'Orders'),
+        ],
+      ),
+    );
+  }
+}
 ```
 
-Then, inside the tab, replace `ValueListenableBuilder` with listenable_kit's
-`.build`. The code inside the builder stays the same:
+`VisibilityScope.indexed(index: 0, currentIndex: tab, ...)` means: this tab is
+on screen while `tab.value` is 0.
+
+Then, in `ProductsPage`, replace the `ValueListenableBuilder` from the previous
+section with listenable_kit's `.build`:
 
 ```dart
+// Before
+ValueListenableBuilder<UiState<List<Product>>>(
+  valueListenable: vm.visibleProducts,
+  builder: (context, state, child) {
+    // return a widget for each state
+  },
+)
+
+// After
 vm.visibleProducts.build((state) {
-  // same code as in the builder above
+  // return a widget for each state: the same code as before
 })
 ```
 
-The difference from `ValueListenableBuilder`: when the products tab is
-switched away, `.build` stops listening to `visibleProducts`, which then has
-no listeners and stops computing. When the tab comes back, `.build` rebuilds
-once with the current value.
+The `.build` callback gets just `state`; the code inside stays the same.
+
+You don't pass `.build` anything about visibility. It walks up the widget tree
+to the nearest `VisibilityScope`, the one wrapping `ProductsPage`, and then:
+
+- When you switch to Orders, `ProductsPage` stays in the `IndexedStack`, but
+  `.build` stops listening to `visibleProducts`. With no listeners left,
+  `visibleProducts` stops computing.
+- When you switch back to Products, `.build` listens again and rebuilds once
+  with the current value.
+
+Flutter's own `ValueListenableBuilder` would keep listening and rebuilding
+after you switch away.
 
 ![While Tab 1 is on screen its builders listen and rebuild on change; after switching to Tab 2, Tab 1 stays in the IndexedStack but is paused, neither listening nor computing; back on Tab 1 it rebuilds once with the latest data](docs/images/tabs.en.svg)
 
-The same happens when a route is pushed on top of the page or the app goes
-to the background. Route coverage is read from Flutter's `TickerMode`, so
-there is no `NavigatorObserver` to register.
+`.build` also stops listening when a full-screen route is pushed on top of the
+page, or when the app goes to the background. Dialogs and bottom sheets don't
+fully cover the page, so they don't count. None of this needs extra code:
+"covered" is read from Flutter's own `TickerMode`, so there is no
+`NavigatorObserver` to register.
 
 ### 5. Sharing between pages
 
@@ -285,7 +337,14 @@ long as the `StoreScope`:
 ```dart
 class CartVm extends ViewModel {
   final items = ListNotifier<Product>();
+
   void add(Product p) => items.add(p);
+
+  @override
+  void dispose() {
+    items.dispose();
+    super.dispose();
+  }
 }
 
 final cartProvider = ViewModelProvider.shared((space) => CartVm());
@@ -353,7 +412,7 @@ The main difference is the state itself: here it is Flutter's own
 `ValueNotifier`, and store_scope only creates and disposes things. If a
 project already uses bloc or signals, those can live inside a view model with
 store_scope managing their lifetime; see the
-[store_scope docs](packages/store_scope/README.md#reactivity-is-yours).
+[store_scope docs](packages/store_scope/README.md#with-other-reactive-libraries).
 
 ## More
 

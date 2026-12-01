@@ -42,6 +42,7 @@ class PortfolioViewModel {
 }
 
 // Each tab says when it is showing.
+// tab is a ValueNotifier<int> in a State; change it inside setState.
 IndexedStack(
   index: tab.value,
   children: [
@@ -78,16 +79,46 @@ A subtree is **visible** when all of these hold:
 **IndexedStack / bottom navigation**
 
 ```dart
-final tab = ValueNotifier(0); // created once, e.g. in a State
+class _MainPageState extends State<MainPage> {
+  // The selected tab. VisibilityScope listens to it, so it is a
+  // ValueNotifier rather than an int.
+  final tab = ValueNotifier(0);
 
-IndexedStack(
-  index: tab.value,
-  children: [
-    VisibilityScope.indexed(index: 0, currentIndex: tab, child: const HomePage()),
-    VisibilityScope.indexed(index: 1, currentIndex: tab, child: const SearchPage()),
-  ],
-)
+  @override
+  void dispose() {
+    tab.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: IndexedStack(
+        index: tab.value,
+        children: [
+          VisibilityScope.indexed(index: 0, currentIndex: tab, child: const HomePage()),
+          VisibilityScope.indexed(index: 1, currentIndex: tab, child: const SearchPage()),
+        ],
+      ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: tab.value,
+        onTap: (index) {
+          setState(() {
+            tab.value = index;
+          });
+        },
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
+          BottomNavigationBarItem(icon: Icon(Icons.search), label: 'Search'),
+        ],
+      ),
+    );
+  }
+}
 ```
+
+`IndexedStack` doesn't turn `TickerMode` off for the children it hides, so
+`VisibilityScope.indexed` is what tells each scope which tab is selected.
 
 **TabBarView**
 
@@ -205,7 +236,7 @@ turn gating off for one builder:
 
 ```dart
 vm.unreadCount.build(
-  (n) => Badge(count: n),
+  (n) => Badge.count(count: n),
   visible: VisibilityScope.alwaysVisible,
 )
 ```
@@ -279,7 +310,7 @@ A `List` that is also a `ValueListenable`. Change it in place — `add`, `sort`,
 `removeWhere` — and every change, even a bulk one, notifies once:
 
 ```dart
-final rows = ListNotifier<Row>();
+final rows = ListNotifier<HoldingRow>();
 rows.update((list) {
   list[3] = updated;
   list.sort(byPrice);
@@ -323,7 +354,7 @@ by hand:
 class HoldingsViewModel {
   final positions = ValueNotifier<List<Position>>([]);
   final prices = ValueNotifier<Map<String, double>>({});
-  final rows = ValueNotifier<List<Row>>([]);
+  final rows = ValueNotifier<List<HoldingRow>>([]);
   bool _visible = true;
 
   HoldingsViewModel() {

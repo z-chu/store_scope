@@ -43,12 +43,12 @@ Differences from store_scope:
   step, no generated files.
 - **No view-model lifecycle.** A Riverpod `Notifier` initialises in `build()`,
   and cleanup is registered piece by piece with `ref.onDispose`. A store_scope
-  `ViewModel` has a fixed `init()` / `dispose()`; resources are registered once
-  with `addCloseable` / `addSubscription` and released together.
+  `ViewModel` has a fixed `init()` / `dispose()`: setup goes in `init()`, and
+  everything it holds is released in `dispose()`.
 - **Reactivity comes bundled.** In Riverpod, `ref.watch` rebuilds widgets and
   `AsyncValue` wraps async state. In store_scope, a view model holds whatever
   reactive type you like (`ValueNotifier`, signals, Bloc) and the page uses
-  that type's own builder (`ValueListenableBuilder`, `Watch`, `BlocBuilder`).
+  that type's own builder (`ValueListenableBuilder`, `SignalBuilder`, `BlocBuilder`).
 - **Disposal follows a different signal.** Riverpod's `autoDispose` asks "is
   anyone still listening?" and disposes once nobody watches. store_scope asks
   "is any scope still bound to it?": several widgets can bind the same

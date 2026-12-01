@@ -249,13 +249,18 @@ cancel it through `onCancel`. With dio's `CancelToken`:
 CancelToken? token;
 
 fruits.run(
-  () => api.fetchFruits(cancelToken: token = CancelToken()),
-  onCancel: () => token?.cancel(),
+  () {
+    token = CancelToken(); // a new one for every request
+    return api.fetchFruits(cancelToken: token);
+  },
+  onCancel: () {
+    token?.cancel();
+  },
 );
 ```
 
 `retry` reuses `onCancel` as is, so create the `CancelToken` inside the
-function like this, one per request.
+request function like this, one per request.
 
 **Cancelling from the page.** The `UiLoading` set by `run` comes with a
 `canceler`, so the page can cancel without knowing how the request was sent:

@@ -22,8 +22,8 @@ Riverpod 是一个编译期安全的「依赖注入 + 响应式」框架。`ref.
 和 store_scope 的差别：
 
 - **代码生成是官方推荐的写法。** Riverpod 的文档推荐用 `@riverpod` 注解配合 `riverpod_generator` 定义 provider。store_scope 只用普通的 Dart 构造函数，没有构建步骤，也没有生成文件。
-- **没有 ViewModel 式的生命周期。** Riverpod 的 `Notifier` 用 `build()` 做初始化，清理逻辑要通过 `ref.onDispose` 一个个注册。store_scope 的 `ViewModel` 有固定的 `init()` / `dispose()`，资源用 `addCloseable` / `addSubscription` 登记一次，释放时统一执行。
-- **响应式是绑在一起的。** 在 Riverpod 里，重建 widget 靠 `ref.watch`，异步状态靠 `AsyncValue`。在 store_scope 里，ViewModel 内部用什么响应式类型都行（`ValueNotifier`、signals、Bloc），页面用它们各自原生的 builder（`ValueListenableBuilder`、`Watch`、`BlocBuilder`）。
+- **没有 ViewModel 式的生命周期。** Riverpod 的 `Notifier` 用 `build()` 做初始化，清理逻辑要通过 `ref.onDispose` 一个个注册。store_scope 的 `ViewModel` 有固定的 `init()` / `dispose()`：初始化写在 `init()` 里，持有的资源都在 `dispose()` 里释放。
+- **响应式是绑在一起的。** 在 Riverpod 里，重建 widget 靠 `ref.watch`，异步状态靠 `AsyncValue`。在 store_scope 里，ViewModel 内部用什么响应式类型都行（`ValueNotifier`、signals、Bloc），页面用它们各自原生的 builder（`ValueListenableBuilder`、`SignalBuilder`、`BlocBuilder`）。
 - **释放的依据不同。** Riverpod 的 `autoDispose` 看的是「还有没有监听者」：没人 watch 了就销毁。store_scope 看的是「还有没有作用域绑定它」：同一个实例可以被多个 widget 绑定，最后一个绑定它的 widget 离开时才销毁，和有没有在监听无关。
 
 ### provider（package:provider）

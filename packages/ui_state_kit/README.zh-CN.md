@@ -219,12 +219,17 @@ fruits.run(() => api.fetchFruits(), keepValue: false);
 CancelToken? token;
 
 fruits.run(
-  () => api.fetchFruits(cancelToken: token = CancelToken()),
-  onCancel: () => token?.cancel(),
+  () {
+    token = CancelToken(); // 每次请求新建一个
+    return api.fetchFruits(cancelToken: token);
+  },
+  onCancel: () {
+    token?.cancel();
+  },
 );
 ```
 
-`retry` 会原样复用 `onCancel`，所以 `CancelToken` 要像上面这样在函数里面新建，每次请求一个。
+`retry` 会原样复用 `onCancel`，所以 `CancelToken` 要像上面这样在请求的函数里面新建，每次请求一个。
 
 **从页面上取消。** `run` 设置的 `UiLoading` 自带 `canceler`，页面拿到状态就能取消，不需要知道请求是怎么发的：
 

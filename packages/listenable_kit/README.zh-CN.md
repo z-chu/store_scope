@@ -35,7 +35,8 @@ class PortfolioViewModel {
   );
 }
 
-// 每个 tab 标明自己什么时候在屏上
+// 每个 tab 标明自己什么时候在屏上。
+// tab 是 State 里的 ValueNotifier<int>，切换时在 setState 里改它的值。
 IndexedStack(
   index: tab.value,
   children: [
@@ -66,16 +67,44 @@ vm.rows.build((rows) => RowList(rows))
 **IndexedStack / 底部导航**
 
 ```dart
-final tab = ValueNotifier(0); // 只创建一次，比如放在 State 里
+class _MainPageState extends State<MainPage> {
+  // 当前选中的 tab。VisibilityScope 要监听它，所以用 ValueNotifier，不用 int
+  final tab = ValueNotifier(0);
 
-IndexedStack(
-  index: tab.value,
-  children: [
-    VisibilityScope.indexed(index: 0, currentIndex: tab, child: const HomePage()),
-    VisibilityScope.indexed(index: 1, currentIndex: tab, child: const SearchPage()),
-  ],
-)
+  @override
+  void dispose() {
+    tab.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: IndexedStack(
+        index: tab.value,
+        children: [
+          VisibilityScope.indexed(index: 0, currentIndex: tab, child: const HomePage()),
+          VisibilityScope.indexed(index: 1, currentIndex: tab, child: const SearchPage()),
+        ],
+      ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: tab.value,
+        onTap: (index) {
+          setState(() {
+            tab.value = index;
+          });
+        },
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: '首页'),
+          BottomNavigationBarItem(icon: Icon(Icons.search), label: '搜索'),
+        ],
+      ),
+    );
+  }
+}
 ```
+
+`IndexedStack` 不会关掉没选中的子页面的 `TickerMode`，所以必须用 `VisibilityScope.indexed` 告诉 scope 哪个 tab 被选中了。
 
 **TabBarView**
 
@@ -166,7 +195,7 @@ vm.counter((count) => Text('$count')) // 和上一行等价
 
 ```dart
 vm.unreadCount.build(
-  (n) => Badge(count: n),
+  (n) => Badge.count(count: n),
   visible: VisibilityScope.alwaysVisible,
 )
 ```
@@ -224,7 +253,7 @@ final total = (cart, taxRate).computed((items, rate) => subtotal(items) * (1 + r
 一个同时也是 `ValueListenable` 的 `List`。可以原地修改（`add`、`sort`、`removeWhere`），每次修改只通知一次，批量修改也一样：
 
 ```dart
-final rows = ListNotifier<Row>();
+final rows = ListNotifier<HoldingRow>();
 rows.update((list) {
   list[3] = updated;
   list.sort(byPrice);
@@ -259,7 +288,7 @@ ViewModel 应该只暴露普通的 `ValueListenable`，不需要知道页面在�
 class HoldingsViewModel {
   final positions = ValueNotifier<List<Position>>([]);
   final prices = ValueNotifier<Map<String, double>>({});
-  final rows = ValueNotifier<List<Row>>([]);
+  final rows = ValueNotifier<List<HoldingRow>>([]);
   bool _visible = true;
 
   HoldingsViewModel() {

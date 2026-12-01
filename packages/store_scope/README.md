@@ -4,61 +4,29 @@
 
 # store_scope
 
-**A Jetpack-style ViewModel for Flutter** — widget-tree-scoped dependency injection with
-automatic disposal, zero codegen, no global singletons, and bring-your-own
-reactivity.
+A Jetpack-style ViewModel for Flutter. A view model is created with its page
+and disposed with it; what pages need to share can live as long as the app.
+No code generation and no global singletons.
 
-> 📖 中文文档见 [README.zh-CN.md](README.zh-CN.md)
+store_scope does two things: it decides when objects are created and
+disposed (lifetime), and how they get hold of each other (dependency
+injection). How the UI updates when data changes is up to you: use Flutter's
+own `ValueNotifier`, or signals, or bloc.
 
-If you've shipped Android or iOS, you already know the mental model: a
-`ViewModel` that's tied to a screen, runs `init()`, and is cleaned up
-automatically when the screen goes away. `store_scope` brings exactly that to
-Flutter — a small DI container scoped to the widget tree — and stops there. It
-doesn't pick your reactivity layer, doesn't generate code, and never puts your
-objects in a global locator.
+> 中文文档：[README.zh-CN.md](README.zh-CN.md)
 
-```dart
-final counterProvider = ViewModelProvider<CounterVm>((space) => CounterVm());
+Two companion packages live in the same repository. They don't depend on
+store_scope; add them when you need them:
 
-class CounterPage extends StatelessWidget with ScopedStatelessMixin {
-  const CounterPage({super.key});
+- [listenable_kit](https://pub.dev/packages/listenable_kit): computed values,
+  multi-source builders, and builders that stop listening while their page is
+  off screen.
+- [ui_state_kit](https://pub.dev/packages/ui_state_kit): one type for the
+  loading, success and failure states of a network request, plus handling of
+  races between requests.
 
-  @override
-  Widget buildScoped(BuildContext context, StoreSpace space) {
-    final vm = space.bind(counterProvider); // created here, disposed with this widget
-    return ValueListenableBuilder<int>(
-      valueListenable: vm.count,
-      builder: (_, value, __) => Text('$value'),
-    );
-  }
-}
-```
-
-## Why store_scope?
-
-Most Flutter state solutions force a package deal: pick the library and you also
-inherit its reactivity model, its codegen, or its global state. `store_scope`
-unbundles the one piece that's genuinely hard — **scoped lifetime and
-dependency injection** — and leaves the rest to you.
-
-| Capability | store_scope | Riverpod | get_it | provider | GetX |
-| --- | :---: | :---: | :---: | :---: | :---: |
-| Widget-tree-scoped auto-disposal | ✅ | ✅ | ❌ | ⚠️ manual | ⚠️ |
-| Real DI container (compose deps) | ✅ | ✅ | ✅ | ❌ type-keyed | ✅ global |
-| Jetpack-style `ViewModel` (`init`/`dispose`) | ✅ | ❌ | ❌ | ❌ | ⚠️ controller |
-| Argument families | ✅ `withArgument` | ✅ `family` | ⚠️ params | ❌ | ⚠️ |
-| Zero codegen | ✅ | ❌ codegen is the path | ✅ | ✅ | ✅ |
-| Reactivity-agnostic | ✅ | ❌ `AsyncValue`/`ref.watch` | ✅ none | ❌ `ChangeNotifier` | ❌ `Obx`/Rx |
-| No global singletons | ✅ | ✅ | ❌ locator | ✅ | ❌ global |
-| Test injection / overrides | ✅ | ✅ | ⚠️ | ⚠️ | ⚠️ |
-
-`store_scope` is the only option that ticks *all* of: tree-scoped auto-disposal
-**+** a real DI container **+** a familiar ViewModel **+** zero codegen **+**
-reactivity-agnostic **+** no global singletons. Signal/bloc/ValueNotifier fans
-keep their reactivity; native developers keep their ViewModel.
-
-A detailed comparison with Riverpod, provider, get_it and GetX:
-[Comparison with alternatives](https://github.com/z-chu/store_scope/blob/main/docs/comparison.md).
+For how the three fit together, see the
+[getting started guide in the repository](https://github.com/z-chu/store_scope/blob/main/README.md).
 
 ## Install
 
@@ -67,17 +35,24 @@ dependencies:
   store_scope: ^0.4.2
 ```
 
-## Quick start
+## Getting started
 
-**1. Wrap your app once.** The `StoreScope` owns a `Store` for everything below
-it.
+The steps below build a counter page: the view model is created when the page
+opens and disposed when it closes.
+
+### 1. Wrap the app in a `StoreScope`
 
 ```dart
 void main() => runApp(const StoreScope(child: MyApp()));
 ```
 
-**2. Hold state in a `ViewModel`** (or any plain class). Reactivity is yours —
-here a built-in `ValueNotifier`.
+The `StoreScope` holds a `Store`, where every created instance is kept. Once
+around the whole app is enough.
+
+### 2. Write a view model
+
+A view model is a plain Dart class that extends `ViewModel`. The state a page
+needs lives in its fields; here it is Flutter's own `ValueNotifier`:
 
 ```dart
 class CounterVm extends ViewModel {
@@ -86,10 +61,12 @@ class CounterVm extends ViewModel {
   @override
   void init() {
     super.init();
-    // Setup work goes here: read the arguments, start the first request.
+    // Setup goes here: read the arguments, start the first request.
   }
 
-  void increment() => count.value++;
+  void increment() {
+    count.value++;
+  }
 
   @override
   void dispose() {
@@ -99,14 +76,22 @@ class CounterVm extends ViewModel {
 }
 ```
 
-**3. Define a provider** — its lifetime is declared here, once.
+`init()` runs once after creation and `dispose()` runs once on disposal.
+store_scope calls both; you never call them yourself.
+
+### 3. Define a provider
+
+A provider describes how to create the view model. It is usually a top-level
+`final`:
 
 ```dart
-// Scoped: disposed when the last widget that bound it is gone.
-final counterProvider = ViewModelProvider<CounterVm>((space) => CounterVm());
+final counterProvider = ViewModelProvider((space) => CounterVm());
 ```
 
-**4. Bind it to a widget's scope** and read reactively.
+### 4. Use it in a page
+
+Mix `ScopedStatelessMixin` into the page and write `buildScoped` instead of
+`build`. You get a `StoreSpace`, and `space.bind` gives you the view model:
 
 ```dart
 class CounterPage extends StatelessWidget with ScopedStatelessMixin {
@@ -119,7 +104,9 @@ class CounterPage extends StatelessWidget with ScopedStatelessMixin {
       body: Center(
         child: ValueListenableBuilder<int>(
           valueListenable: vm.count,
-          builder: (_, value, __) => Text('Count: $value'),
+          builder: (context, count, child) {
+            return Text('$count');
+          },
         ),
       ),
       floatingActionButton: FloatingActionButton(
@@ -131,125 +118,128 @@ class CounterPage extends StatelessWidget with ScopedStatelessMixin {
 }
 ```
 
-When `CounterPage` leaves the tree, its scope dies, `CounterVm.dispose()` runs,
-and the `ValueNotifier` is closed. You never call `dispose()` yourself, and
-there is nothing to wire into your `State`.
+What happens at runtime:
 
-## Core concepts
+1. On the first build of `CounterPage`, `space.bind(counterProvider)` creates
+   a `CounterVm` and calls its `init()`.
+2. Every later build calls `space.bind` again and gets the same instance.
+3. When `CounterPage` leaves the widget tree, store_scope calls
+   `CounterVm.dispose()`, which disposes `count`. There is no `dispose()` to
+   write in a `State`.
 
-### Store & StoreScope
+If two pages bind the same provider, they get the same instance, and it is
+disposed once both pages have left.
 
-A `Store` is a DI container: a map of providers to their live instances. A
-`StoreScope` widget creates and owns one for its subtree; when that widget is
-removed, the store **unmounts** and every instance it holds is disposed.
+## Lifetime is decided where the provider is defined
+
+How long an instance lives is written on the line that defines its provider;
+the places that use it don't choose again.
 
 ```dart
-StoreScope(child: MyApp());                 // default store
-StoreScope(overrides: [...], child: ...);   // with test doubles (see Testing)
-StoreScope(storeOwner: myOwner, child: ...);// bring your own store owner
+// Lives with a page: disposed when the last page that bound it leaves.
+final counterProvider = ViewModelProvider((space) => CounterVm());
+
+// Lives with the app: created on first use, kept until the StoreScope is removed.
+final cartProvider = ViewModelProvider.shared((space) => CartVm());
 ```
 
-Read the store from any descendant context:
+App-lifetime instances are read with `share`, which needs no page scope:
 
 ```dart
-context.store;          // the nearest Store (throws if none)
-context.storeOrNull;    // or null
-context.storeMounted;   // bool
+final cart = context.share(cartProvider);
 ```
 
-### Providers & lifetimes
+`share` only accepts providers defined with `.shared`; passing a page-lifetime
+provider to it is a compile error. So an instance meant to be disposed with its
+page can't accidentally be read as a global one.
 
-A **provider** is a recipe for an instance. **Lifetime is a property of the
-definition, not of the call site** — you decide once, when you declare it.
-
-```dart
-// Scoped — reference-counted, disposed when the last binding scope dies.
-final repoProvider = Provider.from((space) => Repository());
-
-// Store-lifetime — a lazy singleton kept until the StoreScope unmounts.
-final authProvider = Provider.shared((space) => Auth());
-```
-
-| Lifetime | Define with | Acquire with |
-| --- | --- | --- |
-| **Widget / page** | `Provider.from` | `space.bind(p)` |
-| **Feature / flow** (spans several pages) | `Provider.from` | `store.bindWith(p, featureScope)` — a `DisposeStateNotifier` you dispose when the flow ends |
-| **App** | `Provider.shared` | `store.share(p)` / `context.share(p)` |
-
-`Store.share` accepts only a store-lifetime provider (it's statically typed to a
-`SharedProvider`), so you can never accidentally read a scoped provider without
-a scope.
-
-### Acquiring instances: `bind` vs `share`
+Plain objects that aren't view models are defined with `Provider`. They have
+no `init()` or `dispose()`; pass a `disposer` if they need cleaning up:
 
 ```dart
-// Scoped: tracked by `scope`; when the last scope is disposed, so is the instance.
-final repo = space.bind(repoProvider);
-final repo = store.bindWith(repoProvider, someListenable);
-
-// Store-lifetime: no scope required.
-final auth = store.share(authProvider);
-final auth = context.share(authProvider);
-```
-
-**The return value is optional.** When you only want to attach a provider's lifetime to the current scope and never touch the instance, just drop the variable — `bind` is deliberately not annotated `@useResult`, so a bare call statement raises no analyzer warning:
-
-```dart
-space.bind(analyticsProvider); // keep it alive with this scope, nothing else
-```
-
-Binding the same provider to the same scope is idempotent (no extra reference is counted), so calling it on every `build` is safe. Do not write `late final x = space.bind(p);` though: a lazy field whose value is never read never runs its initializer, so nothing is ever bound. Keep it an eagerly executed statement.
-
-### Arguments (families)
-
-`Provider.withArgument` builds a family keyed by the argument's **value**
-(deep-compared, so `List`/`Map`/`Set` arguments work as keys). `withArgument`
-through `withArgument6` cover up to six positional arguments.
-
-```dart
-final userProvider = Provider.withArgument<User, int>(
-  (space, id) => User(id),
+// Lives with a page
+final databaseProvider = Provider.from(
+  (space) => Database(),
+  disposer: (db) => db.close(),
 );
 
-final user = space.bind(userProvider(42)); // scoped to this widget
+// Lives with the app
+final shopApiProvider = Provider.shared((space) => ShopApi());
 ```
 
-Add **`.asShared`** at the definition site to make the family store-lifetime —
-one instance per distinct argument, kept until the store unmounts:
+| Lives with | Define with | Get with |
+|---|---|---|
+| A page | `ViewModelProvider(...)` / `Provider.from(...)` | `space.bind(p)` |
+| A flow spanning several pages | `ViewModelProvider(...)` / `Provider.from(...)` | `store.bindWith(p, scope)`, where `scope` is a `DisposeStateNotifier` you hold and dispose when the flow ends |
+| The app | `ViewModelProvider.shared(...)` / `Provider.shared(...)` | `context.share(p)` / `space.share(p)` |
+
+Two more things about `bind`:
+
+- **Binding the same provider again in the same page has no effect**; no extra
+  reference is counted. So it's fine to call it right in `build`.
+- **You don't have to use the return value.** To keep an instance alive with
+  the current page without using it yet, write `space.bind(analyticsProvider);`
+  and the analyzer won't complain. Don't write `late final x = space.bind(p);`
+  though: a `late` field that is never read never runs, so nothing is bound.
+
+## Providers with arguments
+
+When a detail page needs one view model per product id, use `withArgument`:
 
 ```dart
-final userProvider =
-    Provider.withArgument<User, int>((space, id) => User(id)).asShared;
+final productDetailProvider = ViewModelProvider.withArgument(
+  (space, String id) => ProductDetailVm(id),
+);
 
-final user = store.share(userProvider(42)); // per-id singleton
-// userProvider(42) and userProvider(7) are different instances.
+final vm = space.bind(productDetailProvider('42'));
 ```
 
-> A given factory is either scoped (`bind`) or shared (`.asShared`) — chosen
-> once at definition, never mixed at call sites.
+Equal arguments mean the same instance: `productDetailProvider('42')` gives the
+same one wherever it is bound, and `productDetailProvider('7')` is another.
+Arguments are compared by value, and `List`, `Map` and `Set` by content. Up to
+six arguments are supported (`withArgument` to `withArgument6`).
 
-### ViewModel
+To make the instance for each argument live with the app, add `.asShared` to
+the definition and read it with `share`:
 
-`ViewModel` is a Jetpack-style holder with deterministic teardown.
+```dart
+final userProvider = Provider.withArgument(
+  (space, int id) => User(id),
+).asShared;
+
+final user = context.share(userProvider(42));
+```
+
+A provider lives either with a page or with the app. That is decided once, in
+the definition, and never mixed where it is used.
+
+## A view model's `init()` and `dispose()`
+
+A fuller example: subscribe to data and start refreshing on a timer when the
+page opens, and stop all of it when the page closes.
 
 ```dart
 class FeedVm extends ViewModel {
+  FeedVm(this._repo);
+  final FeedRepository _repo;
+
   final items = ValueNotifier<List<Item>>([]);
-  StreamSubscription<Event>? _sub;
+  StreamSubscription<List<Item>>? _sub;
   Timer? _timer;
 
   @override
   void init() {
     super.init();
-
-    // Setup work lives here: subscribe, start the first load.
-    _sub = repo.stream.listen(_onData);
-    _timer = Timer.periodic(const Duration(seconds: 5), (_) => refresh());
+    _sub = _repo.watchItems().listen((list) {
+      items.value = list;
+    });
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) {
+      _repo.reload();
+    });
   }
 
   @override
   void dispose() {
-    // Release what the view model created, then let the base class tear down.
     _sub?.cancel();
     _timer?.cancel();
     items.dispose();
@@ -257,140 +247,158 @@ class FeedVm extends ViewModel {
   }
 }
 
-final feedProvider = ViewModelProvider<FeedVm>((space) => FeedVm());
-final appFeedProvider = ViewModelProvider.shared<FeedVm>((space) => FeedVm());
-```
+final feedRepositoryProvider = Provider.shared((space) => FeedRepository());
 
-`init()` runs once on creation; `dispose()` runs once when the binding scope
-dies or the store unmounts. The provider calls both — you never do. If a
-resource only appears *after* `init()` (a poller you restart, a subscription you
-re-create), hand its teardown to `addCloseable` / `addKeyedCloseable` /
-`addSubscription` instead of keeping it in a field; those callbacks run inside
-the same `dispose()`. `ViewModelProvider` also supports `.withArgument*` and
-`.asShared`, exactly like `Provider`.
-
-### Dependency composition (cascade disposal)
-
-A provider's body receives a `StoreSpace`, so it can `bind` its own
-dependencies. Children are bound to the *parent instance's* scope, which means
-**they're disposed together with the parent** — composition is just plain Dart,
-no graph DSL, fully debuggable.
-
-```dart
-final profileProvider = ViewModelProvider<ProfileVm>((space) {
-  final user = space.bind(userProvider(42));     // child
-  final settings = space.bind(settingsProvider); // child
-  return ProfileVm(user, settings);
-});
-// When ProfileVm is disposed, `user` and `settings` are released too.
-```
-
-### Scopes in the widget tree
-
-Pick whichever entry point fits the widget you're writing:
-
-```dart
-// StatelessWidget, get a StoreSpace:
-class A extends StatelessWidget with ScopedStatelessMixin {
-  @override
-  Widget buildScoped(BuildContext context, StoreSpace space) =>
-      Text(space.bind(p).label);
-}
-
-// StatefulWidget, get a StoreSpace via the `space` getter:
-class B extends StatefulWidget { /* ... */ }
-class _BState extends State<B> with ScopedStateMixin {
-  @override
-  Widget build(BuildContext context) => Text(space.bind(p).label);
-}
-
-// Inline, no new class:
-ScopedBuilder(
-  builder: (context, space, child) => Text(space.bind(p).label),
+final feedProvider = ViewModelProvider(
+  (space) => FeedVm(space.share(feedRepositoryProvider)),
 );
 ```
 
-There is no third choice to make: if you need the raw `Listenable` scope instead
-of the space — to call `context.store.bindWith(p, scope)`, or to hand the
-lifetime to something else — use `space.scope` (or the `scope` getter that
-`ScopedStateMixin` also exposes).
+Whatever `init()` starts, `dispose()` stops, and `dispose()` ends with
+`super.dispose()`.
 
-**`AutoStoreWidget`** owns a *fresh* `Store` for its own subtree (handy for a
-self-contained page or flow):
+If a resource is created only after `init()`, such as a poller restarted
+halfway through, you can also hand its cleanup to the view model with
+`addCloseable`, `addSubscription` or `addKeyedCloseable`; those run in the same
+`dispose()`.
+
+## Dependencies between providers
+
+A provider's creator receives a `StoreSpace`, so it can bind other providers:
 
 ```dart
-class FeaturePage extends AutoStoreWidget {
-  const FeaturePage({super.key});
+final repositoryProvider = Provider.from((space) => Repository());
+
+final profileProvider = ViewModelProvider((space) {
+  final repository = space.bind(repositoryProvider);
+  return ProfileVm(repository);
+});
+```
+
+The `Repository` bound here hangs off the `ProfileVm`, not off the page. When
+the `ProfileVm` is disposed, the `Repository` is disposed with it (unless
+something else still binds it).
+
+Disposal runs inside-out: the `Repository` is disposed **before**
+`ProfileVm.dispose()` runs. So don't use `repository` inside
+`ProfileVm.dispose()`.
+
+Dependencies that live with the app are read with `space.share`; they are not
+disposed with the `ProfileVm`.
+
+## Getting a `StoreSpace` in a widget
+
+Pick one by the kind of widget you're writing:
+
+```dart
+// StatelessWidget: mix in ScopedStatelessMixin and write buildScoped.
+class CounterPage extends StatelessWidget with ScopedStatelessMixin {
+  const CounterPage({super.key});
+
+  @override
+  Widget buildScoped(BuildContext context, StoreSpace space) {
+    final vm = space.bind(counterProvider);
+    return CounterView(vm: vm);
+  }
+}
+
+// StatefulWidget: mix ScopedStateMixin into the State and use space.
+class _CounterPageState extends State<CounterPage> with ScopedStateMixin {
   @override
   Widget build(BuildContext context) {
-    final vm = context.share(featureVmProvider); // lives as long as this page
-    return /* ... */;
+    final vm = space.bind(counterProvider);
+    return CounterView(vm: vm);
+  }
+}
+
+// No new class: use ScopedBuilder.
+ScopedBuilder(
+  builder: (context, space, child) {
+    final vm = space.bind(counterProvider);
+    return CounterView(vm: vm);
+  },
+)
+```
+
+When you need the scope as a `Listenable`, for example to call
+`context.store.bindWith(p, scope)`, use `space.scope`. `ScopedStateMixin` also
+provides `scope` directly.
+
+**`AutoStoreWidget`** holds a new `Store` of its own, which suits a
+self-contained page or flow. Instances shared inside it live as long as that
+page:
+
+```dart
+class CheckoutPage extends AutoStoreWidget {
+  const CheckoutPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.share(checkoutProvider); // disposed when this page leaves
+    return CheckoutView(vm: vm);
   }
 }
 ```
 
-## Reactivity is yours
+If you need a `State`, use `AutoStoreStatefulWidget`.
 
-`store_scope` ships **no** reactivity. It manages *what* objects exist and *for
-how long*; *how the UI updates* is entirely your choice. A few recipes:
+## With other reactive libraries
 
-**ValueNotifier** (built in):
+store_scope doesn't care which reactive type a view model uses. The pattern is
+always the same: put it in the view model, release it in `dispose()`, and let
+the page use that library's own builder.
 
-```dart
-class CounterVm extends ViewModel {
-  final count = ValueNotifier(0);
-  @override
-  void dispose() { count.dispose(); super.dispose(); }
-}
-
-ValueListenableBuilder<int>(
-  valueListenable: space.bind(counterProvider).count,
-  builder: (_, value, __) => Text('$value'),
-);
-```
-
-**signals** ([signals.dev](https://pub.dev/packages/signals)):
+**signals** ([signals](https://pub.dev/packages/signals)):
 
 ```dart
 class CounterVm extends ViewModel {
   final count = signal(0);
+
   @override
-  void dispose() { count.dispose(); super.dispose(); }
+  void dispose() {
+    count.dispose();
+    super.dispose();
+  }
 }
 
-Watch((_) => Text('${space.bind(counterProvider).count.value}'));
+SignalBuilder(
+  builder: (context) => Text('${space.bind(counterProvider).count.value}'),
+)
 ```
 
-**flutter_bloc** — hold a Bloc/Cubit in a ViewModel:
+**flutter_bloc**:
 
 ```dart
 class CounterVm extends ViewModel {
   final cubit = CounterCubit();
+
   @override
-  void dispose() { cubit.close(); super.dispose(); }
+  void dispose() {
+    cubit.close();
+    super.dispose();
+  }
 }
 
 BlocBuilder<CounterCubit, int>(
   bloc: space.bind(counterProvider).cubit,
-  builder: (_, count) => Text('$count'),
-);
+  builder: (context, count) => Text('$count'),
+)
 ```
 
-The pattern is always the same: keep your reactive primitive inside a
-`ViewModel`, release it in `dispose()`, and `store_scope` guarantees that runs at
-the right time.
+## Testing
 
-## Testing: override providers
+### Swapping in fakes
 
-Swap any provider for a fake/mock without touching production code, via
-`StoreScope(overrides: ...)` (widget tests) or `StoreImpl(overrides: ...)`
-(pure-Dart tests).
+Use `overrides` to replace a provider with a fake, without changing app code.
+Widget tests use `StoreScope(overrides: ...)`; pure Dart tests use
+`StoreImpl(overrides: ...)`:
 
 ```dart
-final repositoryProvider =
-    Provider.shared<Repository>((space) => RealRepository());
+final repositoryProvider = Provider.shared<Repository>(
+  (space) => RealRepository(),
+);
 
-testWidgets('renders fake data', (tester) async {
+testWidgets('shows fake data', (tester) async {
   await tester.pumpWidget(
     StoreScope(
       overrides: [repositoryProvider.overrideWithValue(FakeRepository())],
@@ -402,47 +410,55 @@ testWidgets('renders fake data', (tester) async {
 
 test('pure Dart', () {
   final store = StoreImpl(
-    overrides: [repositoryProvider.overrideWith((space) => FakeRepository())],
+    overrides: [repositoryProvider.overrideWithValue(FakeRepository())],
   );
   expect(store.share(repositoryProvider), isA<FakeRepository>());
 });
 ```
 
-**Pick by intent:**
+There are two ways to replace a provider:
 
-| Goal | Do this |
-|---|---|
-| Test the real ViewModel — its behaviour, `init()`, cleanup | Override its **dependencies**, not the ViewModel:<br>`repoProvider.overrideWithValue(FakeRepo())` |
-| Drop a ready-made fake into the tree | `vmProvider.overrideWithValue(fake)` |
-| The fake needs a `StoreSpace`, or its `init()` is where the setup happens | `vmProvider.overrideWith(`<br>`  (space) => Fake(space)..init(),`<br>`  dispose: (vm) => vm.dispose(),`<br>`)` |
+- `overrideWithValue(fake)` hands over a ready-made instance. Use this most of
+  the time.
+- `overrideWith((space) => fake, dispose: ...)` hands over a creator. Use it
+  when the fake binds or shares dependencies of its own, because a
+  `StoreSpace` only exists inside a creator.
 
-The two entry points:
+### To test a view model, replace only its dependencies
 
-- **`overrideWithValue(fake)`** — hands the store a ready-made instance. The
-  usual way to inject a mock.
-- **`overrideWith((space) => fake, dispose: ...)`** — replaces the creation
-  logic with a factory, so the fake can `space.bind` / `space.share`
-  dependencies of its own (which `overrideWithValue` cannot).
+Replace what the view model depends on and keep the view model real. Its
+`init()` and `dispose()` then run exactly as in production:
 
-### One rule, no exceptions
+```dart
+final repoProvider = Provider.shared<Repo>((space) => HttpRepo());
 
-**An override hands the store an inert stand-in.** The store returns it where
-the real provider was requested, and **never runs its lifecycle** — overriding
-a `ViewModelProvider` does *not* call the fake's `init()` or `dispose()`. You
-built the fake, so you own it. There is no flag that changes this.
+final userVmProvider = ViewModelProvider(
+  (space) => UserVm(space.share(repoProvider)),
+);
 
-That's deliberate: a fake is routinely reused — captured in a `final` at the top
-of a test, shared across cases, rebuilt by a factory that runs again whenever the
-store needs the instance anew. A container that disposed it would hand out a dead
-object on the next round, and the failure would surface far from its cause.
+// Only Repo is replaced; UserVm is the real one.
+StoreScope(
+  overrides: [repoProvider.overrideWithValue(FakeRepo())],
+  child: const MyApp(),
+);
+```
 
-If your fake's hooks matter, run them yourself. For a fake that needs no
-`StoreSpace`, do it before injecting:
+### store_scope doesn't call `init()` or `dispose()` on a replaced view model
+
+When a whole view model is replaced with a fake, store_scope only hands it out
+where it is needed; it never calls the fake's `init()` or `dispose()`. That is
+on purpose: a fake is often created once at the top of a test and shared by
+several cases. If store_scope disposed it, the next case would get an object
+that was already disposed, and the error would show up far from its cause.
+Whoever creates an instance is responsible for its lifecycle.
+
+When you need those calls, make them yourself. If the fake needs no
+`StoreSpace`, call them before injecting it:
 
 ```dart
 final fake = FakeUserVm();
-fake.init();                 // if the fake's init() sets up state
-addTearDown(fake.dispose);   // if its teardown matters
+fake.init();               // when init() sets up initial state
+addTearDown(fake.dispose); // when it needs cleaning up
 
 StoreScope(
   overrides: [userVmProvider.overrideWithValue(fake)],
@@ -450,105 +466,87 @@ StoreScope(
 );
 ```
 
-If the fake's `init()` is where the work happens — binding dependencies,
-starting subscriptions — it needs a live `StoreSpace`, and that only exists
-inside the factory. Run the hooks there instead:
+If the fake binds dependencies in its `init()`, it needs a `StoreSpace`, so put
+both calls in `overrideWith`:
 
 ```dart
 StoreScope(
   overrides: [
     userVmProvider.overrideWith(
-      (space) => FakeUserVm(space)..init(),  // space is live here
-      dispose: (vm) => vm.dispose(),         // the store runs this on teardown
+      (space) => FakeUserVm(space)..init(),
+      dispose: (vm) => vm.dispose(), // runs when the store disposes the instance
     ),
   ],
   child: const MyApp(),
 );
 ```
 
-That's the full production lifecycle, spelled out in two visible lines instead
-of hidden in the container — and because you opted in, the consequences stay in
-sight: build a **fresh** instance in the factory when you use this shape, since
-`create` may run again and re-running `init()` on a captured singleton would
-initialize it twice.
+With this form, create a **new** instance in the creator rather than returning
+one created outside it: the creator may run more than once, and `init()` would
+then run twice on the same object.
 
-### Testing the *real* lifecycle
+Two more points:
 
-If what you want to verify is that `init()` ran, that `dispose()` really cleaned
-up, or that the ViewModel died with its scope — **don't override the ViewModel
-at all.** Override the dependencies it
-binds and let the real one run; it then follows the exact production path,
-hooks included:
+- Providers with arguments are replaced per argument value:
+  `userProvider(42).overrideWithValue(...)` replaces only `userProvider(42)`;
+  `userProvider(7)` stays real.
+- `overrides` are read once, when the `Store` is created. To change them at
+  runtime, give the `StoreScope` a new `key` (or a new `storeOwner`) so it
+  creates a new `Store`.
 
-```dart
-final repoProvider = Provider.shared<Repo>((space) => HttpRepo());
+## Lifecycle rules
 
-final userVmProvider = ViewModelProvider<UserVm>(
-  (space) => UserVm(space.share(repoProvider)),  // dependency via the store
-);
-
-// Swap the leaf, keep the real ViewModel: init() / dispose() run as usual.
-StoreScope(
-  overrides: [repoProvider.overrideWithValue(FakeRepo())],
-  child: const MyApp(),
-);
-```
-
-Override the ViewModel when you want it *out* of the test; override its
-dependencies when you want it *under* test.
-
-> Argument providers match by **value**: `userProvider(42).overrideWithValue(...)`
-> overrides only `userProvider(42)`; `userProvider(7)` still uses the real one.
->
-> Overrides are read once when the store is created. To swap them at runtime,
-> give the `StoreScope` a new `key` (or `storeOwner`) so the store is rebuilt.
-
-## Lifecycle at a glance
-
-- **Scoped** instances are reference-counted across every scope that binds
-  them; the instance is disposed only when the **last** scope is gone.
-- **Store-lifetime** (`shared`) instances are never tied to a widget scope; they
-  live until the `StoreScope` unmounts.
-- Removing a `StoreScope` unmounts its store and disposes **every** instance —
-  shared and scoped alike.
-- `ViewModel.dispose()` runs deterministically at disposal — and so does every
-  teardown registered with it through `addCloseable` / `addSubscription` /
+- A page-lifetime instance counts the scopes that bind it, and is disposed
+  when the last of them is gone.
+- An app-lifetime instance (`.shared`) is never tied to a page; it lives until
+  the `StoreScope` is removed.
+- Removing a `StoreScope` disposes every instance in its `Store`, page-lifetime
+  and app-lifetime alike.
+- A view model's `dispose()` runs when it is disposed, along with the cleanups
+  registered through `addCloseable`, `addSubscription` and
   `addKeyedCloseable`.
-- **Scope-driven** teardown is **inside-out**: when a binding scope dies, the
-  instance's dependency cascade — everything its creator `space.bind`-ed — is
-  released *before* its own `dispose()` runs. Don't reach for a bound dependency
-  while shutting down; by then it is already gone. (`unmount()` runs no cascade
-  at all and disposes in creation order, so the same rule applies there for a
-  different reason — never depend on teardown order during unmount.)
-- **Overrides sit outside all of this.** Everything above describes instances
-  the store *created*. An injected fake is one you created, so the store only
-  returns it — it never runs `init()` or `dispose()` on it. Whoever builds the
-  instance owns its lifecycle (see [Testing](#testing-override-providers)).
+- Disposal caused by a scope going away runs inside-out: the dependencies an
+  instance bound are disposed before its own `dispose()`. Removing a
+  `StoreScope` instead disposes instances one by one in creation order, with no
+  such cascade. In neither case should you depend on the order of disposal.
+- Instances injected through `overrides` are outside these rules: store_scope
+  never calls their `init()` or `dispose()`.
 
-## API cheatsheet
+## How it differs from other solutions
+
+Riverpod bundles dependency injection with its own reactivity, and its docs
+recommend code generation. get_it is a global registry whose instances are not
+disposed with pages. GetX is a global registry too, and when a controller is
+deleted depends on how routes and Bindings are configured. provider looks
+values up by type and has no view-model `init()` / `dispose()`. store_scope
+only handles scoped lifetime and dependency injection, and leaves the reactive
+type up to you. For a point-by-point comparison, see
+[Comparison with alternatives](https://github.com/z-chu/store_scope/blob/main/docs/comparison.md).
+
+## API at a glance
 
 | | |
-| --- | --- |
-| `StoreScope({child, overrides, storeOwner})` | Owns a `Store` for the subtree |
-| `Provider.from((space) => x)` | Scoped provider |
-| `Provider.shared((space) => x)` | Store-lifetime provider |
-| `Provider.withArgument<T, A>(...)` | Argument family (`…2`–`…6`) |
-| `factory.asShared` | Make an argument family store-lifetime |
-| `ViewModelProvider<T>((space) => vm)` | Scoped ViewModel (+ `.shared`, `.withArgument*`, `.asShared`) |
-| `space.bind(p)` | Acquire scoped to this space |
-| `store.bindWith(p, listenable)` | Acquire scoped to any `Listenable` |
-| `store.share(p)` / `context.share(p)` | Acquire a store-lifetime instance |
-| `p.overrideWithValue(v)` / `p.overrideWith(...)` | Test doubles |
-| `ScopedStatelessMixin` / `ScopedStateMixin` | Get a `StoreSpace` in a widget |
-| `ScopedBuilder` | Inline scoped builder |
-| `AutoStoreWidget` / `AutoStoreStatefulWidget` | A widget that owns its own store |
-| `DisposeStateNotifier` | A disposable `Listenable` to use as a custom scope |
+|---|---|
+| `StoreScope({child, overrides, storeOwner})` | Holds a `Store` for the subtree |
+| `ViewModelProvider((space) => vm)` | A page-lifetime view model (also `.shared`, `.withArgument*`, `.asShared`) |
+| `Provider.from((space) => x, disposer: ...)` | A page-lifetime plain object |
+| `Provider.shared((space) => x, disposer: ...)` | An app-lifetime plain object |
+| `Provider.withArgument(...)` | A provider with arguments (`…2` to `…6`) |
+| `.asShared` | Makes a provider with arguments live with the app |
+| `space.bind(p)` | Get an instance that lives with the current scope |
+| `store.bindWith(p, listenable)` | Get an instance that lives with any `Listenable` |
+| `context.share(p)` / `space.share(p)` / `store.share(p)` | Get an app-lifetime instance |
+| `p.overrideWithValue(v)` / `p.overrideWith(...)` | Replace a provider in tests |
+| `ScopedStatelessMixin` / `ScopedStateMixin` / `ScopedBuilder` | Get a `StoreSpace` in a widget |
+| `AutoStoreWidget` / `AutoStoreStatefulWidget` | A widget that holds a `Store` of its own |
+| `DisposeStateNotifier` | A `Listenable` to use as a custom scope |
+| `context.store` / `context.storeOrNull` / `context.storeMounted` | Read the nearest `Store` |
 
 ## Example
 
-A runnable demo lives in [`example/`](example). On-device integration tests
+A runnable example is in [`example/`](example). On-device integration tests
 covering every feature are in
-[`example/integration_test/`](example/integration_test) — run them with:
+[`example/integration_test/`](example/integration_test); run them with:
 
 ```bash
 cd example && flutter test integration_test -d <device-id>
@@ -556,15 +554,12 @@ cd example && flutter test integration_test -d <device-id>
 
 ## Contributing
 
-Issues and PRs are welcome. The package has no codegen and no runtime
-dependencies beyond Flutter and `equatable`; `flutter test` runs the unit suite,
-and `flutter test integration_test` (in `example/`) runs the on-device suite.
-
-## License
-
-[MIT](LICENSE)
+Issues and pull requests are welcome. The package has no code generation, and
+its only runtime dependencies are Flutter and `equatable`. `flutter test` runs
+the unit tests; `flutter test integration_test` in `example/` runs the
+on-device tests.
 
 ## Learn more
 
-- Interactive docs & Q&A: <https://zread.ai/z-chu/store_scope>
-- 中文文档: [README.zh-CN.md](README.zh-CN.md)
+- Interactive docs and Q&A: <https://zread.ai/z-chu/store_scope>
+- [License: MIT](LICENSE)
