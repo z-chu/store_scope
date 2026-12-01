@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="366" viewBox="0 0 820 366">
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B6472"/></marker>
+  <marker id="arrB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2F6FEB"/></marker>
+  <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#1F2937" flood-opacity="0.10"/></filter>
+</defs>
+<rect x="0.5" y="0.5" width="819" height="365" rx="18" fill="#F7F9FC" stroke="#E3E8EF"/>
+<text x="170" y="34" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="700" fill="#1F2937" text-anchor="middle" >Tab 1 on screen</text>
+<g>
+<rect x="110" y="50" width="120" height="210" rx="20" fill="#11182B" filter="url(#sh)"/>
+<rect x="117" y="66" width="106" height="182" rx="10" fill="#FFFFFF"/>
+<rect x="154.0" y="56" width="32" height="5" rx="2.5" fill="#3A4256"/>
+<rect x="124" y="82" width="14" height="14" rx="4" fill="#CFE0FF"/>
+<rect x="144" y="84" width="72" height="5" rx="2.5" fill="#E6ECF5"/>
+<rect x="144" y="92" width="43.199999999999996" height="4" rx="2" fill="#E6ECF5"/>
+<rect x="124" y="106" width="14" height="14" rx="4" fill="#CFE0FF"/>
+<rect x="144" y="108" width="72" height="5" rx="2.5" fill="#E6ECF5"/>
+<rect x="144" y="116" width="43.199999999999996" height="4" rx="2" fill="#E6ECF5"/>
+<rect x="124" y="130" width="14" height="14" rx="4" fill="#CFE0FF"/>
+<rect x="144" y="132" width="72" height="5" rx="2.5" fill="#E6ECF5"/>
+<rect x="144" y="140" width="43.199999999999996" height="4" rx="2" fill="#E6ECF5"/>
+<rect x="124" y="154" width="14" height="14" rx="4" fill="#CFE0FF"/>
+<rect x="144" y="156" width="72" height="5" rx="2.5" fill="#E6ECF5"/>
+<rect x="144" y="164" width="43.199999999999996" height="4" rx="2" fill="#E6ECF5"/>
+<rect x="124" y="178" width="14" height="14" rx="4" fill="#CFE0FF"/>
+<rect x="144" y="180" width="72" height="5" rx="2.5" fill="#E6ECF5"/>
+<rect x="144" y="188" width="43.199999999999996" height="4" rx="2" fill="#E6ECF5"/>
+<rect x="117" y="220" width="106" height="28" fill="#F1F4F8"/>
+<circle cx="143.5" cy="230" r="4" fill="#2F6FEB"/>
+<text x="143.5" y="244" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="9" font-weight="600" fill="#2F6FEB" text-anchor="middle" >Shop</text>
+<circle cx="196.5" cy="230" r="4" fill="#98A2B3"/>
+<text x="196.5" y="244" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="9" font-weight="600" fill="#98A2B3" text-anchor="middle" >Orders</text>
+</g>
+<g transform="translate(72.67999999999999,272)"><rect x="0" y="0" width="194.64000000000001" height="21" rx="10.5" fill="#22A06B"/><text x="97.32000000000001" y="14" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="600" fill="#FFFFFF" text-anchor="middle" >listening: rebuilds on change</text></g>
+<line x1="300" y1="155" x2="380" y2="155" stroke="#5B6472" stroke-width="1.8" marker-end="url(#arr)"/>
+<text x="590" y="34" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="700" fill="#1F2937" text-anchor="middle" >After switching to Tab 2</text>
+<g opacity="0.55"><rect x="470" y="62" width="150" height="196" rx="14" fill="#E9EDF3" stroke="#C7CFDB" stroke-dasharray="6 4"/><rect x="484" y="98" width="14" height="14" rx="4" fill="#C9D6EE"/>
+<rect x="504" y="100" width="80" height="5" rx="2.5" fill="#D5DCE6"/>
+<rect x="504" y="108" width="48.0" height="4" rx="2" fill="#D5DCE6"/>
+<rect x="484" y="122" width="14" height="14" rx="4" fill="#C9D6EE"/>
+<rect x="504" y="124" width="80" height="5" rx="2.5" fill="#D5DCE6"/>
+<rect x="504" y="132" width="48.0" height="4" rx="2" fill="#D5DCE6"/>
+<rect x="484" y="146" width="14" height="14" rx="4" fill="#C9D6EE"/>
+<rect x="504" y="148" width="80" height="5" rx="2.5" fill="#D5DCE6"/>
+<rect x="504" y="156" width="48.0" height="4" rx="2" fill="#D5DCE6"/>
+<rect x="484" y="170" width="14" height="14" rx="4" fill="#C9D6EE"/>
+<rect x="504" y="172" width="80" height="5" rx="2.5" fill="#D5DCE6"/>
+<rect x="504" y="180" width="48.0" height="4" rx="2" fill="#D5DCE6"/>
+<rect x="484" y="194" width="14" height="14" rx="4" fill="#C9D6EE"/>
+<rect x="504" y="196" width="80" height="5" rx="2.5" fill="#D5DCE6"/>
+<rect x="504" y="204" width="48.0" height="4" rx="2" fill="#D5DCE6"/></g>
+<text x="484" y="84" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="700" fill="#5B6472" text-anchor="start" >Shop</text>
+<g><circle cx="530" cy="225" r="16" fill="#98A2B3"/><rect x="523.5" y="217" width="4.5" height="16" rx="1.5" fill="#fff"/><rect x="532" y="217" width="4.5" height="16" rx="1.5" fill="#fff"/></g>
+<g>
+<rect x="580" y="50" width="120" height="210" rx="20" fill="#11182B" filter="url(#sh)"/>
+<rect x="587" y="66" width="106" height="182" rx="10" fill="#FFFFFF"/>
+<rect x="624.0" y="56" width="32" height="5" rx="2.5" fill="#3A4256"/>
+<rect x="594" y="82" width="14" height="14" rx="4" fill="#FDE3CF"/>
+<rect x="614" y="84" width="72" height="5" rx="2.5" fill="#E6ECF5"/>
+<rect x="614" y="92" width="43.199999999999996" height="4" rx="2" fill="#E6ECF5"/>
+<rect x="594" y="112" width="14" height="14" rx="4" fill="#FDE3CF"/>
+<rect x="614" y="114" width="72" height="5" rx="2.5" fill="#E6ECF5"/>
+<rect x="614" y="122" width="43.199999999999996" height="4" rx="2" fill="#E6ECF5"/>
+<rect x="594" y="142" width="14" height="14" rx="4" fill="#FDE3CF"/>
+<rect x="614" y="144" width="72" height="5" rx="2.5" fill="#E6ECF5"/>
+<rect x="614" y="152" width="43.199999999999996" height="4" rx="2" fill="#E6ECF5"/>
+<rect x="587" y="220" width="106" height="28" fill="#F1F4F8"/>
+<circle cx="613.5" cy="230" r="4" fill="#98A2B3"/>
+<text x="613.5" y="244" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="9" font-weight="600" fill="#98A2B3" text-anchor="middle" >Shop</text>
+<circle cx="666.5" cy="230" r="4" fill="#2F6FEB"/>
+<text x="666.5" y="244" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="9" font-weight="600" fill="#2F6FEB" text-anchor="middle" >Orders</text>
+</g>
+<g transform="translate(432.28,272)"><rect x="0" y="0" width="225.44" height="21" rx="10.5" fill="#98A2B3"/><text x="112.72" y="14" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="600" fill="#FFFFFF" text-anchor="middle" >paused: no listening, no computing</text></g>
+<text x="545" y="316" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="400" fill="#5B6472" text-anchor="middle" >Tab 1 is still in the IndexedStack</text>
+<text x="410" y="346" font-family="-apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="400" fill="#5B6472" text-anchor="middle" >Back on Tab 1, it rebuilds once with the latest data</text>
+</svg>

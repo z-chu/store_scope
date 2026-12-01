@@ -1,14 +1,33 @@
 # store_scope
 
-这个仓库里有三个 Flutter 包，用 Flutter 自带的 `ValueNotifier` 做状态管理：
-
-- [store_scope](packages/store_scope)：管理 ViewModel 的生命周期和依赖注入。ViewModel 在页面打开时创建，页面关闭时释放。
-- [listenable_kit](packages/listenable_kit)：`ValueNotifier` 的配套工具，比如计算值、多源 builder。页面不在屏幕上时，它的 builder 会自动停止监听。
-- [ui_state](packages/ui_state)：用一个 sealed 类型表示异步请求的状态（加载中、成功、失败），并负责发请求和处理竞态。
-
-三个包互不依赖，可以只用其中一个。
-
 > English: [README.md](README.md)
+
+## 概述
+
+**store_scope** 是 Flutter 版的 Jetpack ViewModel：一个作用于 widget 树范围的**依赖注入容器**。ViewModel 随页面创建、随页面释放，不需要代码生成，也没有全局单例。它只解决状态管理里真正棘手的那部分，**作用域生命周期与依赖注入**，刻意不提供自己的响应式模型，状态直接用 Flutter 自带的 `ValueNotifier` 存放。
+
+同一个仓库里还有两个配套包，补上 `ValueNotifier` 在实际项目里缺的东西：**listenable_kit** 提供计算值、多源 builder，以及页面不在屏幕上时自动停止监听的能力（类似 LiveData）；**ui_state** 用一个类型描述网络请求的加载中、成功、失败，并处理请求之间的竞态。三个包互不依赖，可以只用其中一个。
+
+## 心智模型
+
+如果你写过 Android 或 iOS 应用，应该已经熟悉这个模式：一个绑定到页面的 **ViewModel**，页面打开时创建并执行 `init()`，页面关闭时自动清理。store_scope 把这个模式原样带到了 Flutter，里面只有四个概念：
+
+- **ViewModel** 是普通的 Dart 类，页面要用的状态都放在它的字段里，并且有确定的 `init()` / `dispose()`。
+- **Provider** 是创建实例的配方。实例活多久（跟着页面，还是跟着整个 App）在定义 provider 的那一行就决定了。
+- **StoreScope** 包在 App 最外层，它持有一个 **Store**，所有创建出来的实例都存放在这里。
+- 页面通过 **`space.bind(provider)`** 取得 ViewModel。最后一个绑定它的页面离开时，ViewModel 被释放，你不需要在 `State` 里写 `dispose()`。
+
+![页面通过 space.bind 取得 ViewModel；ViewModel 的字段分别是 ValueNotifier、UiStateNotifier 和 ComputedNotifier；ViewModel 通过 space.share 取得 API；值变化时页面重建](docs/images/architecture.zh.svg)
+
+ViewModel 的字段用什么类型，取决于数据从哪来：普通状态用 Flutter 的 `ValueNotifier`；一次网络请求的结果用 ui_state 的 `UiStateNotifier`；由其他字段算出来的值用 listenable_kit 的 `ComputedNotifier`。它们都是 `ValueListenable`，页面监听的方式完全一样。
+
+## 三个包
+
+| 包 | 作用 | |
+|---|---|---|
+| [store_scope](packages/store_scope) | ViewModel 的生命周期和依赖注入 | [![pub](https://img.shields.io/pub/v/store_scope.svg)](https://pub.dev/packages/store_scope) |
+| [listenable_kit](packages/listenable_kit) | 计算值、多源 builder、按页面可见性停止监听 | [![pub](https://img.shields.io/pub/v/listenable_kit.svg)](https://pub.dev/packages/listenable_kit) |
+| [ui_state](packages/ui_state) | 异步请求的状态和竞态处理 | [![pub](https://img.shields.io/pub/v/ui_state.svg)](https://pub.dev/packages/ui_state) |
 
 ```yaml
 dependencies:
@@ -17,9 +36,11 @@ dependencies:
   ui_state: ^0.1.0
 ```
 
-下面用一个小商店的例子，按顺序介绍它们怎么配合。
+## 快速上手
 
-## 1. ViewModel 跟着页面走
+下面用一个小商店的例子，按顺序介绍三个包怎么配合。
+
+### 1. ViewModel 跟着页面走
 
 在 App 最外层包一个 `StoreScope`：
 
@@ -66,19 +87,9 @@ class CounterPage extends StatelessWidget with ScopedStatelessMixin {
 
 页面第一次 `bind` 时，ViewModel 被创建并执行 `init()`；页面离开 widget 树时，ViewModel 执行 `dispose()`，`addCloseable` 注册的回调也会一并执行。如果多个页面 bind 了同一个 provider，它们共用一个实例，等最后一个页面离开时才释放。
 
-```mermaid
-sequenceDiagram
-    participant Page as CounterPage
-    participant Store as store_scope
-    participant VM as CounterVm
-    Page->>Store: space.bind(counterProvider)
-    Store->>VM: 创建，调用 init()
-    Note over Page,VM: 页面使用 vm.count
-    Page->>Store: 页面离开 widget 树
-    Store->>VM: 调用 dispose() 和 addCloseable 的回调
-```
+![打开页面时创建 CounterVm 并调用 init()；使用中页面读写它的状态；离开页面时自动调用 dispose()](docs/images/lifecycle.zh.svg)
 
-## 2. 加载数据
+### 2. 加载数据
 
 `UiStateNotifier` 用来保存一次请求的状态：还没开始（`UiInitial`）、加载中（`UiLoading`）、成功（`UiSuccess`）、失败（`UiFailure`）。调用 `run` 并传入加载数据的函数，它会先把状态设为加载中，然后调用这个函数，最后根据结果设为成功或失败：
 
@@ -107,6 +118,8 @@ final productsProvider = ViewModelProvider(
 );
 ```
 
+![UiInitial 经 run() 进入 UiLoading，完成后进入 UiSuccess，出错进入 UiFailure；retry() 和再次 run() 回到 UiLoading](docs/images/ui-state.zh.svg)
+
 页面根据状态显示不同的内容：
 
 ```dart
@@ -129,7 +142,7 @@ ValueListenableBuilder<UiState<List<Product>>>(
 
 如果连续调用两次 `refresh`，以后一次为准：先发出的请求就算更晚返回，结果也会被丢弃，不会盖掉新数据。
 
-## 3. 派生值
+### 3. 派生值
 
 给商品列表加一个搜索框。要显示的列表由两样东西决定：商品和搜索词。用 `ComputedNotifier2` 把它们组合起来，任何一个变了，它就重新计算：
 
@@ -165,7 +178,7 @@ ValueListenableBuilder<UiState<List<Product>>>(
 
 `visibleProducts` 是惰性的：没有人监听它时，它也不会去监听 `products` 和 `query`。
 
-## 4. 页面不可见时停止监听
+### 4. 页面不可见时停止监听
 
 底部导航通常用 `IndexedStack`，所有 tab 会同时留在 widget 树里，看不见的 tab 也照样在重建。用 `VisibilityScope` 标出每个 tab：
 
@@ -191,22 +204,11 @@ vm.visibleProducts.build((state) {
 
 `.build` 和 `ValueListenableBuilder` 的区别在于：商品 tab 被切走后，它会停止监听 `visibleProducts`；`visibleProducts` 没有了监听者，也就不再计算。切回来时，`.build` 用最新的值重建一次。
 
-```mermaid
-sequenceDiagram
-    participant Data as products / query
-    participant Derived as visibleProducts
-    participant UI as 页面上的 .build
-    Data->>Derived: 数据变化
-    Derived->>UI: 重建
-    Note over UI: 切到别的 tab，停止监听
-    Data->>Data: 数据继续更新，visibleProducts 不计算
-    Note over UI: 切回来
-    UI->>Derived: 读取当前值，重建一次
-```
+![Tab 1 在屏上时监听中，数据变了就重建；切到 Tab 2 后，Tab 1 仍在 IndexedStack 里，但已暂停，不监听也不计算；切回时用最新数据重建一次](docs/images/tabs.zh.svg)
 
 页面被新路由盖住、App 退到后台时也是一样。判断「被路由盖住」用的是 Flutter 本身的 `TickerMode`，所以不需要注册 `NavigatorObserver`。
 
-## 5. 跨页面共享
+### 5. 跨页面共享
 
 购物车需要在页面之间保留，所以用 `.shared` 定义，它的生命周期跟 `StoreScope` 一样长：
 
@@ -243,7 +245,7 @@ final vm = space.bind(productDetailProvider(productId));
 | 跟随 App | `ViewModelProvider.shared(...)` | `context.share(p)` |
 | 每个参数一个实例 | `ViewModelProvider.withArgument(...)` | `space.bind(p(arg))` |
 
-## 6. 测试
+### 6. 测试
 
 用 `overrides` 把 API 换成假实现，ViewModel 还是用真实的：
 

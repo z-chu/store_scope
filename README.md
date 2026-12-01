@@ -1,21 +1,56 @@
 # store_scope
 
-This repository holds three Flutter packages for managing state with Flutter's
-own `ValueNotifier`:
-
-- [store_scope](packages/store_scope): lifetime and dependency injection for
-  view models. A view model is created when a page opens and disposed when it
-  closes.
-- [listenable_kit](packages/listenable_kit): helpers for `ValueNotifier`, such
-  as computed values and multi-source builders. Its builders stop listening
-  while their page is off screen.
-- [ui_state](packages/ui_state): a sealed type for the state of an async
-  request (loading, success, failure), and a notifier that runs requests and
-  handles races.
-
-The packages don't depend on each other; you can use any one of them alone.
-
 > 中文版：[README.zh-CN.md](README.zh-CN.md)
+
+## Overview
+
+**store_scope** is Jetpack's ViewModel for Flutter: a **dependency injection
+container scoped to the widget tree**. A view model is created with its page
+and disposed with it, with no code generation and no global singletons. It
+handles the part of state management that is genuinely hard, **scoped
+lifetime and dependency injection**, and deliberately brings no reactivity of
+its own: state lives in Flutter's own `ValueNotifier`.
+
+Two companion packages in this repository fill the gaps `ValueNotifier` leaves
+in a real app. **listenable_kit** adds computed values, multi-source builders,
+and builders that stop listening while their page is off screen (like
+LiveData). **ui_state** describes a network request as loading, success or
+failure in one type, and handles races between requests. The packages don't
+depend on each other; you can use any one of them alone.
+
+## Mental model
+
+If you have shipped an Android or iOS app, you know the pattern already: a
+**view model** bound to a screen, created with `init()` when the screen opens
+and cleaned up when it closes. store_scope brings that pattern to Flutter as it
+is, with four concepts:
+
+- A **ViewModel** is a plain Dart class. The state a page needs lives in its
+  fields, and it has a well-defined `init()` and `dispose()`.
+- A **provider** is the recipe for an instance. How long the instance lives
+  (as long as a page, or as long as the app) is decided where the provider is
+  defined.
+- A **StoreScope** wraps the app. It holds a **Store**, where every created
+  instance is kept.
+- A page gets its view model with **`space.bind(provider)`**. When the last
+  page that bound it goes away, the view model is disposed; there is no
+  `dispose()` to write in your `State`.
+
+![A page gets its ViewModel with space.bind; the ViewModel's fields are a ValueNotifier, a UiStateNotifier and a ComputedNotifier; the ViewModel gets the API with space.share; when a value changes the page rebuilds](docs/images/architecture.en.svg)
+
+Which type a field has depends on where its data comes from: plain state is a
+Flutter `ValueNotifier`; the result of a network request is ui_state's
+`UiStateNotifier`; a value computed from other fields is listenable_kit's
+`ComputedNotifier`. All of them are `ValueListenable`s, so the page listens to
+each of them the same way.
+
+## The packages
+
+| Package | Purpose | |
+|---|---|---|
+| [store_scope](packages/store_scope) | lifetime and dependency injection for view models | [![pub](https://img.shields.io/pub/v/store_scope.svg)](https://pub.dev/packages/store_scope) |
+| [listenable_kit](packages/listenable_kit) | computed values, multi-source builders, pausing while off screen | [![pub](https://img.shields.io/pub/v/listenable_kit.svg)](https://pub.dev/packages/listenable_kit) |
+| [ui_state](packages/ui_state) | state of async requests, and their races | [![pub](https://img.shields.io/pub/v/ui_state.svg)](https://pub.dev/packages/ui_state) |
 
 ```yaml
 dependencies:
@@ -24,10 +59,12 @@ dependencies:
   ui_state: ^0.1.0
 ```
 
-The sections below walk through a small shop app to show how they fit
-together.
+## Getting started
 
-## 1. A view model per page
+The steps below walk through a small shop app to show how the three packages
+fit together.
+
+### 1. A view model per page
 
 Wrap the app in a `StoreScope`:
 
@@ -79,19 +116,9 @@ leaves the widget tree, the view model's `dispose()` runs, along with
 everything registered through `addCloseable`. Pages that bind the same
 provider share one instance, which is disposed when the last of them leaves.
 
-```mermaid
-sequenceDiagram
-    participant Page as CounterPage
-    participant Store as store_scope
-    participant VM as CounterVm
-    Page->>Store: space.bind(counterProvider)
-    Store->>VM: create, call init()
-    Note over Page,VM: the page uses vm.count
-    Page->>Store: page leaves the widget tree
-    Store->>VM: call dispose() and the addCloseable callbacks
-```
+![When the page opens, CounterVm is created and init() runs; while in use the page reads and writes it; when the page closes, dispose() runs](docs/images/lifecycle.en.svg)
 
-## 2. Loading data
+### 2. Loading data
 
 `UiStateNotifier` holds the state of a request: not started (`UiInitial`),
 loading (`UiLoading`), succeeded (`UiSuccess`) or failed (`UiFailure`). Call
@@ -123,6 +150,8 @@ final productsProvider = ViewModelProvider(
 );
 ```
 
+![UiInitial goes to UiLoading on run(), then to UiSuccess when done or UiFailure when it throws; retry() and run() again go back to UiLoading](docs/images/ui-state.en.svg)
+
 The page shows something different for each state:
 
 ```dart
@@ -147,7 +176,7 @@ If `refresh` is called twice in a row, the later call wins: the earlier
 request's result is discarded even if it arrives last, so it can't overwrite
 newer data.
 
-## 3. Derived values
+### 3. Derived values
 
 Add a search box. The list to show depends on two things: the products and
 the query. `ComputedNotifier2` combines them and recomputes whenever either
@@ -186,7 +215,7 @@ ValueListenableBuilder<UiState<List<Product>>>(
 `visibleProducts` is lazy: while nobody listens to it, it doesn't listen to
 `products` and `query` either.
 
-## 4. Stop listening when the page is hidden
+### 4. Stop listening when the page is hidden
 
 Bottom navigation is usually an `IndexedStack`, which keeps every tab in the
 widget tree, so hidden tabs keep rebuilding. Mark each tab with a
@@ -218,24 +247,13 @@ switched away, `.build` stops listening to `visibleProducts`, which then has
 no listeners and stops computing. When the tab comes back, `.build` rebuilds
 once with the current value.
 
-```mermaid
-sequenceDiagram
-    participant Data as products / query
-    participant Derived as visibleProducts
-    participant UI as .build on the page
-    Data->>Derived: data changes
-    Derived->>UI: rebuild
-    Note over UI: switched to another tab, stops listening
-    Data->>Data: data keeps changing, visibleProducts isn't computed
-    Note over UI: switched back
-    UI->>Derived: read current value, rebuild once
-```
+![While Tab 1 is on screen its builders listen and rebuild on change; after switching to Tab 2, Tab 1 stays in the IndexedStack but is paused, neither listening nor computing; back on Tab 1 it rebuilds once with the latest data](docs/images/tabs.en.svg)
 
 The same happens when a route is pushed on top of the page or the app goes
 to the background. Route coverage is read from Flutter's `TickerMode`, so
 there is no `NavigatorObserver` to register.
 
-## 5. Sharing between pages
+### 5. Sharing between pages
 
 The cart has to survive navigation, so define it with `.shared`; it lives as
 long as the `StoreScope`:
@@ -274,7 +292,7 @@ final vm = space.bind(productDetailProvider(productId));
 | The app | `ViewModelProvider.shared(...)` | `context.share(p)` |
 | One per argument | `ViewModelProvider.withArgument(...)` | `space.bind(p(arg))` |
 
-## 6. Testing
+### 6. Testing
 
 Replace the API with a fake through `overrides`; the view models stay real:
 
