@@ -147,7 +147,7 @@ class ProductsVm extends ViewModel {
       final list = await _api.fetchProducts();
       products.value = UiSuccess(list); // succeeded: store the data
     } catch (error) {
-      products.value = UiFailure(error); // failed: store the error
+      products.value = UiFailure(error, retry: refresh); // failed: store the error and how to retry
     }
   }
 }
@@ -169,8 +169,8 @@ ValueListenableBuilder<UiState<List<Product>>>(
     if (state.isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (state.isFailure) {
-      return TextButton(onPressed: vm.refresh, child: const Text('Retry'));
+    if (state is UiFailure<List<Product>>) {
+      return TextButton(onPressed: state.retry, child: const Text('Retry'));
     }
     if (state.isSuccess) {
       return ProductList(state.value!);
