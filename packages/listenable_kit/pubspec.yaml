@@ -1,0 +1,26 @@
+name: listenable_kit
+description: ValueNotifier tools for Flutter — multi-source builders, lazy computed values, a listenable List — with LiveData-style visibility gating that needs no route observer.
+version: 0.1.0
+homepage: https://github.com/z-chu/store_scope
+repository: https://github.com/z-chu/store_scope/tree/main/packages/listenable_kit
+topics:
+  - value-notifier
+  - state
+  - reactive
+  - lifecycle
+
+environment:
+  sdk: ^3.7.2
+  # TickerMode.getValuesNotifier first shipped in Flutter 3.41.0.
+  flutter: ">=3.41.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0

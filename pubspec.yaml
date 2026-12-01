@@ -7,4 +7,5 @@ environment:
 workspace:
   - packages/store_scope
   - packages/store_scope/example
+  - packages/listenable_kit
   - packages/ui_state
