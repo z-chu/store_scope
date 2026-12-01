@@ -1,3 +1,16 @@
+## 0.1.2
+
+- `GatedValueListenableBuilder<T>`: Flutter's `ValueListenableBuilder` with
+  gating, taking exactly the same parameters (`valueListenable`,
+  `builder: (context, value, child)`, `child`) plus an optional `visible:`.
+  Switching from `ValueListenableBuilder` only changes the class name. A single
+  listenable used to have only the `.build` shorthand, while 2 to 10 had
+  `ValueListenableBuilder2` … `10`.
+- `.build` on a single listenable is now shorthand for
+  `GatedValueListenableBuilder`. Its behaviour is unchanged.
+- The README leads with the widgets and lists `.build` as an optional
+  shorthand.
+
 ## 0.1.1
 
 Documentation only — no code changes.
