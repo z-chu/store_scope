@@ -1,0 +1,23 @@
+name: listenable_kit_example
+description: A minimal app showing listenable_kit's visibility gating.
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.7.2
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  listenable_kit:
+    path: ../
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
