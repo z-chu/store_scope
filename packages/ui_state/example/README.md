@@ -1,12 +1,8 @@
 # ui_state example
 
-Loads a list from a fake API that answers after a second and fails every third
-call. Tap refresh to see a refresh keep the old list on screen (with a thin
-progress bar), and a failure with old data keep showing it.
-
-Listening uses `.build` from
-[listenable_kit](https://pub.dev/packages/listenable_kit); Flutter's
-`ValueListenableBuilder` works just as well.
+Loads a list from a fake server that answers after one second and fails every
+third call. It shows a spinner while loading, the list on success, and a retry
+button on failure.
 
 ```bash
 flutter run

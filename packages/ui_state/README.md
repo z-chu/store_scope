@@ -2,197 +2,192 @@
 
 [![pub package](https://img.shields.io/pub/v/ui_state.svg)](https://pub.dev/packages/ui_state)
 
-The state of async UI as a sealed type — `UiInitial`, `UiLoading`,
-`UiSuccess`, `UiFailure` — and a `ValueNotifier` that runs requests for you:
-loading, success, failure, cancel and retry, with no race between an old
-response and a newer one. Plus cursor and page-number pagination built on the
-same pieces.
+A small package for the state of an async request in Flutter: not started,
+loading, succeeded, or failed. It also runs the request for you and makes sure
+an old, slow response never overwrites a newer one.
 
-It is part of the [store_scope](https://github.com/z-chu/store_scope) family,
-but depends only on Flutter.
+It depends only on Flutter.
 
 ```yaml
 dependencies:
   ui_state: ^0.1.0
 ```
 
-## `UiState`
+## The four states
 
-```dart
-sealed class UiState<T>
-  UiInitial<T>()                                     // nothing requested yet
-  UiLoading<T>({fallback, canceler})                 // in flight
-  UiSuccess<T>(value)                                // done
-  UiFailure<T>(error, {stackTrace, retry, fallback}) // failed
-```
+A request is always in one of these states:
 
-`fallback` is the previous data, carried while refreshing or after a failed
-refresh, so the screen doesn't go blank. Use a non-nullable `T`, and ask
-`hasValue` — not `value != null` — whether there is something to show.
-
-| Getter | Meaning |
+| State | Meaning |
 |---|---|
-| `hasValue` | there is data to show (success value or fallback) |
-| `valueOrFallback` | that data, or null |
-| `requireValue` | that data; throws if there is none |
-| `isRefreshing` | loading over existing data (small spinner, not a skeleton) |
-| `isInitial`, `isLoading`, `isSuccess`, `isFailure` | the state |
+| `UiInitial` | nothing has been requested yet |
+| `UiLoading` | the request is in flight |
+| `UiSuccess` | the request succeeded; the data is in `value` |
+| `UiFailure` | the request failed; the error is in `error` |
 
-Render it with a `switch`, so the compiler checks every state is handled:
+Together they form the type `UiState<T>`, where `T` is the type of the data.
+
+## Loading a list
+
+Create a `UiStateNotifier` and call `run` with the function that loads the
+data:
 
 ```dart
-switch (state) {
-  UiInitial() => const SizedBox.shrink(),
-  UiLoading(fallback: null) => const LoadingSkeleton(),
-  UiLoading(fallback: final items?) => ItemList(items, refreshing: true),
-  UiSuccess(:final value) => ItemList(value),
-  UiFailure(fallback: final items?) => ItemList(items),
-  UiFailure(:final error, :final retry) => ErrorRetry(error, onRetry: retry),
+final fruits = UiStateNotifier<List<String>>();
+
+void load() {
+  fruits.run(() => api.fetchFruits());
 }
 ```
 
-`state.buildWidget(onLoading: …, onSuccess: …, onFailure: …)` does the same
-with callbacks, and `state.mapValue(toViewData)` turns a `UiState<Raw>` into a
-`UiState<ViewData>`, keeping everything else.
+`run` does three things:
 
-Equality compares data, never callbacks: two `UiLoading`s with the same
-fallback are equal whatever their `canceler`. `UiSuccess` deliberately has no
-`==` (comparing large lists element by element would cost more than the
-rebuild it saves).
+1. sets the state to `UiLoading`;
+2. calls `api.fetchFruits()`;
+3. sets the state to `UiSuccess` with the result, or to `UiFailure` if it
+   threw.
 
-## `UiStateNotifier`
-
-A `ValueNotifier<UiState<T>>` that runs requests:
+`UiStateNotifier` is a `ValueNotifier`, so the page listens to it with
+Flutter's `ValueListenableBuilder`:
 
 ```dart
-class ItemsViewModel {
-  final items = UiStateNotifier<List<Item>>();
+ValueListenableBuilder<UiState<List<String>>>(
+  valueListenable: fruits,
+  builder: (context, state, child) {
+    if (state.isLoading) {
+      return const CircularProgressIndicator();
+    }
+    if (state.isFailure) {
+      return TextButton(onPressed: load, child: const Text('Retry'));
+    }
+    if (state.isSuccess) {
+      final items = state.value!;
+      return ListView(
+        children: [for (final item in items) ListTile(title: Text(item))],
+      );
+    }
+    return const SizedBox(); // UiInitial: nothing requested yet
+  },
+)
+```
 
-  Future<void> load() => items.run(api.fetchItems);
+Dispose the notifier when you're done with it, like any `ValueNotifier`:
 
-  void dispose() => items.dispose();
+```dart
+fruits.dispose();
+```
+
+A complete, runnable version is in [`example/`](example).
+
+## Keeping the old list while refreshing
+
+When you call `run` again, the current data is kept while the new request is
+in flight. `state.hasValue` tells you whether there is data to show, and
+`state.valueOrFallback` gives it to you:
+
+```dart
+if (state.isLoading && state.hasValue) {
+  // Refreshing: keep showing the old list, with a small progress bar on top.
+  final items = state.valueOrFallback!;
+  ...
 }
 ```
 
-`run(task)` sets `UiLoading` (keeping the current data as fallback; pass
-`keepValue: false` to drop it), then `UiSuccess` or `UiFailure`. The failure
-comes with a ready-made `retry`, and `UiLoading` with a `canceler`, so the UI
-can retry or cancel without knowing where the data comes from.
+If the refresh fails, the old data is still there in the same way.
 
-### Who wins
+## Showing the error
 
-Change the state only through these four methods:
-
-| Method | Does |
-|---|---|
-| `run(task)` | starts a request; cancels the one in flight |
-| `push(value)` | sets fresh data now (e.g. from a WebSocket); cancels the request in flight |
-| `cancel()` | cancels the request in flight; back to the fallback data, or `UiInitial` |
-| `reset()` | back to `UiInitial`, whatever the state; cancels the request in flight |
-
-**The last one started wins.** A request's result is discarded if any of
-these was called after it started — so a slow, old response can never land on
-top of newer data, and a push always beats a poll. Results that land after
-`dispose()` are discarded too.
-
-**Don't assign `value` directly.** It doesn't invalidate the request in
-flight, which will overwrite whatever you assigned as soon as it lands.
-
-To cancel the underlying request, pass `onCancel`. `retry` reuses it, so
-create cancel tokens inside the task:
+On failure, the state is a `UiFailure`, which holds the error:
 
 ```dart
-CancelToken? token;
-items.run(
-  () => api.fetchItems(cancelToken: token = CancelToken()),
-  onCancel: () => token?.cancel(),
-);
+if (state is UiFailure<List<String>>) {
+  return Text('Failed: ${state.error}');
+}
 ```
 
-### Wiring once at app start
+## Changing the state
+
+Change the state only through these four methods. Don't assign
+`fruits.value = …` yourself.
+
+| Method | What it does |
+|---|---|
+| `run(task)` | starts a request |
+| `push(value)` | sets new data right away, e.g. from a WebSocket |
+| `cancel()` | cancels the request in flight and goes back to the previous data (or to `UiInitial` if there was none) |
+| `reset()` | goes back to `UiInitial` |
+
+Each of them also cancels the request that is in flight. Its result is thrown
+away when it arrives, so this can't happen:
+
+1. `run` starts request A (slow);
+2. `run` starts request B (fast); B's data is shown;
+3. A finishes and overwrites B's newer data.
+
+The same goes for a response that arrives after `dispose()`: it is ignored.
+
+## Setup at app start (optional)
+
+Two static hooks, set once in `main`:
 
 ```dart
 void main() {
-  // Every failure that ends up in a UiFailure.
-  UiStateNotifier.onErrorObserver = (e, st) => logger.error(e, st);
+  // Called with every error that ends up as a UiFailure, e.g. to log it.
+  UiStateNotifier.onErrorObserver = (error, stackTrace) {
+    print('Request failed: $error');
+  };
 
-  // Errors that mean "cancelled": run() ends quietly instead of failing.
-  UiStateNotifier.cancellationTest =
-      (e) => e is DioException && e.type == DioExceptionType.cancel;
+  // Errors that mean "the request was cancelled" don't become a UiFailure.
+  // With dio, for example:
+  UiStateNotifier.cancellationTest = (error) {
+    return error is DioException && error.type == DioExceptionType.cancel;
+  };
 
-  runApp(const App());
+  runApp(const MyApp());
 }
-```
-
-## Listening on a page
-
-ui_state doesn't listen to anything itself; use any `ValueListenable`
-builder. With [listenable_kit](https://pub.dev/packages/listenable_kit),
-`.build` plus a `switch` reads well and is **gated by visibility**: it stops
-listening while the page is off screen and rebuilds once when it is back.
-
-```dart
-vm.items.build((state) => switch (state) {
-  UiLoading() => const LoadingSkeleton(),
-  UiSuccess(:final value) => ItemList(value),
-  UiFailure(:final retry) => ErrorRetry(onRetry: retry),
-  UiInitial() => const SizedBox.shrink(),
-})
-```
-
-Flutter's own `ValueListenableBuilder` works just as well, without gating:
-
-```dart
-ValueListenableBuilder(
-  valueListenable: vm.items,
-  builder: (context, state, _) => switch (state) { … },
-)
 ```
 
 ## Pagination
 
-`UiPagedController<T, C>` (cursor) and `UiPageNumberController<T>` (pages
-from 1) don't add states — they combine three listenables:
-
-| Listen to | For |
-|---|---|
-| `listState` | the whole list: first-load skeleton, refresh, first-load failure, items |
-| `loadMoreState` | the footer: idle, spinner, or error with retry |
-| `hasMore` | a "no more items" footer |
-
-A failed first load and a failed "load more" land in different states, so the
-UI never has to tell them apart.
+`UiPageNumberController` loads a list page by page. Pages start at 1:
 
 ```dart
-final paged = UiPageNumberController<Item>(
+final pages = UiPageNumberController<String>(
   fetchPage: (page) async {
-    final res = await api.items(page: page);
-    return PageResult(items: res.items, hasMore: res.hasNext);
+    final result = await api.fetchFruits(page: page);
+    return PageResult(items: result.items, hasMore: result.hasMore);
   },
 );
 
-paged.refresh();  // first load and pull-to-refresh
-paged.loadMore(); // when scrolled to the bottom
+pages.refresh();  // load the first page (also for pull-to-refresh)
+pages.loadMore(); // load the next page, e.g. when scrolled to the bottom
 ```
 
-A cursor API returns `CursorPageResult(items: …, nextCursor: …)`; a null
-`nextCursor` means there are no more pages. Nothing loads automatically: call
-`refresh()` once from the owner, and forward `dispose()`.
+It gives you three things to listen to:
 
-`loadMore()` called while a refresh is in flight waits for it instead of being
-dropped — the user is already at the bottom, and no new scroll event would
-retry it.
-
-## `UiData`
-
-`UiData<R, U>` keeps the raw data next to the UI model derived from it, so an
-action on a row can still reach the original item:
+| Field | Type | Use it for |
+|---|---|---|
+| `listState` | `UiStateNotifier<List<T>>` | the list itself: loading, items, or error |
+| `loadMoreState` | `UiStateNotifier<void>` | the footer: a spinner while loading more, a retry button if it failed |
+| `hasMore` | `ValueNotifier<bool>` | a "no more items" footer |
 
 ```dart
-final rows = items.map((i) => UiData.from(raw: i, transform: toRowModel)).toList();
-rows.uiModels; // what the list renders
-rows.raws;     // the originals
+ValueListenableBuilder<UiState<List<String>>>(
+  valueListenable: pages.listState,
+  builder: (context, state, child) {
+    if (state.isLoading && !state.hasValue) {
+      return const CircularProgressIndicator();
+    }
+    if (state.isFailure && !state.hasValue) {
+      return TextButton(onPressed: pages.refresh, child: const Text('Retry'));
+    }
+    final items = state.valueOrFallback ?? [];
+    return ListView(children: [for (final item in items) Text(item)]);
+  },
+)
 ```
+
+Call `pages.dispose()` when you're done. If your API uses a cursor instead of
+page numbers, use `UiPagedController` with `CursorPageResult`.
 
 ## License
 
