@@ -91,14 +91,14 @@ class CounterPage extends StatelessWidget with ScopedStatelessMixin {
 
 ### 2. 加载数据
 
-`UiStateNotifier` 用来保存一次请求的状态：还没开始（`UiInitial`）、加载中（`UiLoading`）、成功（`UiSuccess`）、失败（`UiFailure`）。调用 `run` 并传入加载数据的函数，它会先把状态设为加载中，然后调用这个函数，最后根据结果设为成功或失败：
+一次网络请求总是处在四种状态之一：还没开始（`UiInitial`）、加载中（`UiLoading`）、成功（`UiSuccess`）、失败（`UiFailure`）。ui_state 把它们定义成一个类型 `UiState`，放进普通的 `ValueNotifier` 里就能用。发请求时按顺序手动设置：先设为加载中，请求成功就设为成功，抛了异常就设为失败：
 
 ```dart
 class ProductsVm extends ViewModel {
   ProductsVm(this._api);
   final ShopApi _api;
 
-  final products = UiStateNotifier<List<Product>>();
+  final products = ValueNotifier<UiState<List<Product>>>(const UiInitial());
 
   @override
   void init() {
@@ -107,8 +107,14 @@ class ProductsVm extends ViewModel {
     refresh();
   }
 
-  void refresh() {
-    products.run(() => _api.fetchProducts());
+  Future<void> refresh() async {
+    products.value = const UiLoading(); // 加载中
+    try {
+      final list = await _api.fetchProducts();
+      products.value = UiSuccess(list); // 成功，把数据放进去
+    } catch (error) {
+      products.value = UiFailure(error); // 失败，把错误放进去
+    }
   }
 }
 
@@ -118,7 +124,7 @@ final productsProvider = ViewModelProvider(
 );
 ```
 
-![UiInitial 经 run() 进入 UiLoading，完成后进入 UiSuccess，出错进入 UiFailure；retry() 和再次 run() 回到 UiLoading](docs/images/ui-state.zh.svg)
+![UiInitial 开始请求后进入 UiLoading，成功进入 UiSuccess，出错进入 UiFailure；重试或刷新时回到 UiLoading](docs/images/ui-state.zh.svg)
 
 页面根据状态显示不同的内容：
 
@@ -140,7 +146,7 @@ ValueListenableBuilder<UiState<List<Product>>>(
 )
 ```
 
-如果连续调用两次 `refresh`，以后一次为准：先发出的请求就算更晚返回，结果也会被丢弃，不会盖掉新数据。
+上面的写法有一个漏洞：如果连续刷新两次，先发出的请求比后发出的晚回来，就会把新数据盖掉。ui_state 的 `UiStateNotifier` 提供了 `run` 方法，做的就是上面这几步，同时处理了这个问题，用法见 [ui_state 的文档](packages/ui_state/README.zh-CN.md)。
 
 ### 3. 派生值
 

@@ -120,17 +120,19 @@ provider share one instance, which is disposed when the last of them leaves.
 
 ### 2. Loading data
 
-`UiStateNotifier` holds the state of a request: not started (`UiInitial`),
-loading (`UiLoading`), succeeded (`UiSuccess`) or failed (`UiFailure`). Call
-`run` with the function that loads the data. It sets the state to loading,
-calls the function, then sets success or failure depending on the result:
+A network request is always in one of four states: not started
+(`UiInitial`), loading (`UiLoading`), succeeded (`UiSuccess`) or failed
+(`UiFailure`). ui_state defines them as one type, `UiState`, which you can put
+in a plain `ValueNotifier`. When you send a request, set the states by hand,
+in order: loading first, then success if the request returns, or failure if
+it throws:
 
 ```dart
 class ProductsVm extends ViewModel {
   ProductsVm(this._api);
   final ShopApi _api;
 
-  final products = UiStateNotifier<List<Product>>();
+  final products = ValueNotifier<UiState<List<Product>>>(const UiInitial());
 
   @override
   void init() {
@@ -139,8 +141,14 @@ class ProductsVm extends ViewModel {
     refresh();
   }
 
-  void refresh() {
-    products.run(() => _api.fetchProducts());
+  Future<void> refresh() async {
+    products.value = const UiLoading(); // loading
+    try {
+      final list = await _api.fetchProducts();
+      products.value = UiSuccess(list); // succeeded: store the data
+    } catch (error) {
+      products.value = UiFailure(error); // failed: store the error
+    }
   }
 }
 
@@ -150,7 +158,7 @@ final productsProvider = ViewModelProvider(
 );
 ```
 
-![UiInitial goes to UiLoading on run(), then to UiSuccess when done or UiFailure when it throws; retry() and run() again go back to UiLoading](docs/images/ui-state.en.svg)
+![UiInitial goes to UiLoading when a request starts, then to UiSuccess when it succeeds or UiFailure when it throws; retrying or refreshing goes back to UiLoading](docs/images/ui-state.en.svg)
 
 The page shows something different for each state:
 
@@ -172,9 +180,10 @@ ValueListenableBuilder<UiState<List<Product>>>(
 )
 ```
 
-If `refresh` is called twice in a row, the later call wins: the earlier
-request's result is discarded even if it arrives last, so it can't overwrite
-newer data.
+This version has one gap: if the user refreshes twice and the first request
+comes back after the second, it overwrites the newer data. ui_state's
+`UiStateNotifier` has a `run` method that does the steps above and closes that
+gap; see the [ui_state docs](packages/ui_state/README.md).
 
 ### 3. Derived values
 
