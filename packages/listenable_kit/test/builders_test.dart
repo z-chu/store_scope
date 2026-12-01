@@ -11,6 +11,59 @@ class _Source<T> extends ValueNotifier<T> {
 }
 
 void main() {
+  group('GatedValueListenableBuilder', () {
+    testWidgets('rebuilds with the current value', (tester) async {
+      final a = ValueNotifier(1);
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: GatedValueListenableBuilder<int>(
+            valueListenable: a,
+            builder: (context, n, child) => Text('$n'),
+          ),
+        ),
+      );
+      expect(find.text('1'), findsOneWidget);
+
+      a.value = 2;
+      await tester.pump();
+      expect(find.text('2'), findsOneWidget);
+    });
+
+    testWidgets('passes child through', (tester) async {
+      final a = ValueNotifier(1);
+      const child = SizedBox(key: Key('child'));
+      Widget? received;
+      await tester.pumpWidget(
+        GatedValueListenableBuilder<int>(
+          valueListenable: a,
+          child: child,
+          builder: (context, _, c) => received = c ?? const SizedBox(),
+        ),
+      );
+      expect(received, same(child));
+    });
+
+    testWidgets('switching to a new listenable listens to it instead', (
+      tester,
+    ) async {
+      final old = _Source(1);
+      final next = _Source(5);
+      Widget build(ValueListenable<int> source) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: GatedValueListenableBuilder<int>(
+          valueListenable: source,
+          builder: (_, n, _) => Text('$n'),
+        ),
+      );
+      await tester.pumpWidget(build(old));
+      await tester.pumpWidget(build(next));
+      expect(find.text('5'), findsOneWidget);
+      expect(old.listened, isFalse);
+      expect(next.listened, isTrue);
+    });
+  });
+
   group('ValueListenableBuilder2 … 10', () {
     testWidgets('rebuilds when any source changes, with current values', (
       tester,
@@ -253,6 +306,48 @@ void main() {
       await tester.pump();
       expect(computes, 1);
       expect(find.text('500'), findsOneWidget);
+    });
+
+    testWidgets('GatedValueListenableBuilder is gated the same way', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        app(
+          () => GatedValueListenableBuilder<int>(
+            valueListenable: source,
+            builder: (_, n, _) => counted(n),
+          ),
+        ),
+      );
+      selected.value = false;
+      expect(source.listened, isFalse);
+      await tester.pump();
+      builds = 0;
+
+      source.value = 1;
+      source.value = 8;
+      await tester.pump();
+      expect(builds, 0, reason: 'no rebuild while hidden');
+
+      selected.value = true;
+      await tester.pump();
+      expect(source.listened, isTrue);
+      expect(builds, 1, reason: 'one rebuild on becoming visible');
+      expect(find.text('8'), findsOneWidget);
+    });
+
+    testWidgets('GatedValueListenableBuilder takes visible:', (tester) async {
+      await tester.pumpWidget(
+        app(
+          () => GatedValueListenableBuilder<int>(
+            valueListenable: source,
+            visible: VisibilityScope.alwaysVisible,
+            builder: (_, n, _) => counted(n),
+          ),
+        ),
+      );
+      selected.value = false;
+      expect(source.listened, isTrue);
     });
 
     testWidgets('multi-source builders are gated too', (tester) async {

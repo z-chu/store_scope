@@ -1,10 +1,11 @@
 import 'package:flutter/foundation.dart' show ValueListenable, VoidCallback;
 import 'package:flutter/widgets.dart';
 
-import 'gated_listenables_builder.dart';
+import 'gated_value_listenable_builder.dart';
 
 extension ValueListenableBuildExtension<T> on ValueListenable<T> {
-  /// A widget that rebuilds with this listenable's value.
+  /// A widget that rebuilds with this listenable's value. Shorthand for
+  /// [GatedValueListenableBuilder]; the callback gets just the value.
   ///
   /// ```dart
   /// counter.build((value) => Text('$value'))
@@ -20,10 +21,10 @@ extension ValueListenableBuildExtension<T> on ValueListenable<T> {
   Widget build(
     Widget Function(T value) builder, {
     ValueListenable<bool>? visible,
-  }) => GatedListenablesBuilder(
-    listenables: [this],
+  }) => GatedValueListenableBuilder<T>(
+    valueListenable: this,
     visible: visible,
-    builder: (_) => builder(value),
+    builder: (context, value, child) => builder(value),
   );
 
   /// Same as [build]: `counter((value) => Text('$value'))`.

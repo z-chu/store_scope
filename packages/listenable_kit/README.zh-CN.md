@@ -2,7 +2,7 @@
 
 [![pub package](https://img.shields.io/pub/v/listenable_kit.svg)](https://pub.dev/packages/listenable_kit)
 
-给 Flutter 的 `ValueNotifier` / `ValueListenable` 用的一组工具：多源 builder、惰性计算值、可监听的 `List`。另外还有**按可见性门控**：页面不在屏幕上时，widget 会停止监听，类似 LiveData 只给活跃的观察者发数据。
+给 Flutter 的 `ValueNotifier` / `ValueListenable` 用的一组工具：带门控的 builder、多源 builder、惰性计算值、可监听的 `List`。另外还有**按可见性门控**：页面不在屏幕上时，widget 会停止监听，类似 LiveData 只给活跃的观察者发数据。
 
 - 判断「被别的页面盖住」用的是 Flutter 自己的 `TickerMode`，不需要注册路由观察者。
 - 适用于任何容器：`IndexedStack`、`TabBarView`、`PageView`，或者你自己写的容器。
@@ -45,8 +45,14 @@ IndexedStack(
   ],
 )
 
-// 页面用 .build 监听，它会跟随最近的 VisibilityScope
-vm.rows.build((rows) => RowList(rows))
+// 页面用 GatedValueListenableBuilder 监听，它会跟随最近的 VisibilityScope。
+// 参数和 Flutter 自带的 ValueListenableBuilder 一样。
+GatedValueListenableBuilder<List<HoldingRow>>(
+  valueListenable: vm.rows,
+  builder: (context, rows, child) {
+    return RowList(rows);
+  },
+)
 ```
 
 当持仓 tab 看不见时（选了别的 tab、上面盖了一个页面、或者 App 在后台），builder 会停止监听 `rows`。`rows` 没有监听者了，它也就不再监听 `positions` 和 `prices`，`buildRows` 一次都不会执行。tab 回到屏幕上时，builder 用当前的值重建一次。
@@ -157,29 +163,43 @@ PageView(
 
 ## Builder
 
+### `GatedValueListenableBuilder`
+
+Flutter 自带的 `ValueListenableBuilder` 加上门控，参数完全一样。从 `ValueListenableBuilder` 换过来，只改类名：
+
+```dart
+GatedValueListenableBuilder<int>(
+  valueListenable: vm.counter,
+  builder: (context, count, child) {
+    return Text('$count');
+  },
+)
+```
+
 ### `ValueListenableBuilder2` … `ValueListenableBuilder10`
 
-和 Flutter 的 `ValueListenableBuilder` 一样，只是可以同时监听 2 到 10 个：
+同时监听 2 到 10 个 listenable，同样带门控：
 
 ```dart
 ValueListenableBuilder2<User, Settings>(
   source1: vm.user,
   source2: vm.settings,
-  builder: (context, user, settings, child) => ProfileHeader(user, settings),
+  builder: (context, user, settings, child) {
+    return ProfileHeader(user, settings);
+  },
 )
 ```
 
-**简写：** 把几个 listenable 放进一个 record，再调用 `.build`，回调里只拿到值：
+### 简写（可跳过）
+
+上面两种都有更短的写法，效果完全一样，回调里只拿到值、没有 `context` 和 `child`。不熟悉的话，直接用上面的组件就行。
 
 ```dart
-(vm.user, vm.settings).build((user, settings) => ProfileHeader(user, settings))
-```
-
-只有一个 listenable 时：
-
-```dart
+// 等价于 GatedValueListenableBuilder
 vm.counter.build((count) => Text('$count'))
-vm.counter((count) => Text('$count')) // 和上一行等价
+
+// 等价于 ValueListenableBuilder2：把几个 listenable 放进一个 record
+(vm.user, vm.settings).build((user, settings) => ProfileHeader(user, settings))
 ```
 
 ### 门控做什么、不做什么
@@ -194,9 +214,12 @@ vm.counter((count) => Text('$count')) // 和上一行等价
 传 `visible:` 可以换成别的门；传 `VisibilityScope.alwaysVisible` 可以让某一个 builder 不受门控：
 
 ```dart
-vm.unreadCount.build(
-  (n) => Badge.count(count: n),
+GatedValueListenableBuilder<int>(
+  valueListenable: vm.unreadCount,
   visible: VisibilityScope.alwaysVisible,
+  builder: (context, n, child) {
+    return Badge.count(count: n);
+  },
 )
 ```
 
@@ -322,7 +345,12 @@ class HoldingsViewModel {
 }
 
 // 页面上：
-vm.rows.build((rows) => RowList(rows))
+GatedValueListenableBuilder<List<HoldingRow>>(
+  valueListenable: vm.rows,
+  builder: (context, rows, child) {
+    return RowList(rows);
+  },
+)
 ```
 
 ### 数据源：轮询和长连接
@@ -382,7 +410,13 @@ final visible = LifecycleScope.of(context).computed((s) => s.visible);
 VisibilityScope(selected: visible, child: …)
 
 // 或者只给一个 builder 用：
-vm.rows.build((rows) => RowList(rows), visible: visible)
+GatedValueListenableBuilder<List<HoldingRow>>(
+  valueListenable: vm.rows,
+  visible: visible,
+  builder: (context, rows, child) {
+    return RowList(rows);
+  },
+)
 ```
 
 `visible` 只创建一次（放在 `State` 里），不要在 `build` 里创建。

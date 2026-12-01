@@ -245,7 +245,7 @@ class _HomePageState extends State<HomePage> {
 
 `VisibilityScope.indexed(index: 0, currentIndex: tab, ...)` 的意思是：`tab.value` 等于 0 时，这个 tab 在屏上。
 
-第二步，在 `ProductsPage` 里，把上一节的 `ValueListenableBuilder` 换成 listenable_kit 的 `.build`：
+第二步，在 `ProductsPage` 里，把上一节的 `ValueListenableBuilder` 换成 listenable_kit 的 `GatedValueListenableBuilder`。参数完全一样，只改类名：
 
 ```dart
 // 之前
@@ -257,23 +257,24 @@ ValueListenableBuilder<UiState<List<Product>>>(
 )
 
 // 之后
-vm.visibleProducts.build((state) {
-  // 按 state 返回不同的 widget，代码照搬
-})
+GatedValueListenableBuilder<UiState<List<Product>>>(
+  valueListenable: vm.visibleProducts,
+  builder: (context, state, child) {
+    // 按 state 返回不同的 widget，代码照搬
+  },
+)
 ```
 
-`.build` 的回调只收到 `state` 一个参数，里面的代码不用改。
+`GatedValueListenableBuilder` 不需要你传任何和可见性有关的参数。它会沿着 widget 树往上，找到最近的 `VisibilityScope`，也就是包着 `ProductsPage` 的那一个，然后：
 
-`.build` 不需要你传任何和可见性有关的参数。它会沿着 widget 树往上，找到最近的 `VisibilityScope`，也就是包着 `ProductsPage` 的那一个，然后：
-
-- 切到「订单」：`ProductsPage` 还留在 `IndexedStack` 里，但 `.build` 不再监听 `visibleProducts`。`visibleProducts` 没有了监听者，也就不再计算。
-- 切回「商品」：`.build` 重新开始监听，并用最新的值重建一次。
+- 切到「订单」：`ProductsPage` 还留在 `IndexedStack` 里，但 `GatedValueListenableBuilder` 不再监听 `visibleProducts`。`visibleProducts` 没有了监听者，也就不再计算。
+- 切回「商品」：它重新开始监听，并用最新的值重建一次。
 
 如果用的是 Flutter 自带的 `ValueListenableBuilder`，切走以后它还会一直监听、一直重建。
 
 ![Tab 1 在屏上时监听中，数据变了就重建；切到 Tab 2 后，Tab 1 仍在 IndexedStack 里，但已暂停，不监听也不计算；切回时用最新数据重建一次](docs/images/tabs.zh.svg)
 
-页面被新打开的整页路由完全盖住，或者 App 退到后台时，`.build` 也会停止监听。dialog 和 bottom sheet 没有完全盖住页面，不算。这些都不需要额外写代码：判断「被盖住」用的是 Flutter 自带的 `TickerMode`，不需要注册 `NavigatorObserver`。
+页面被新打开的整页路由完全盖住，或者 App 退到后台时，`GatedValueListenableBuilder` 也会停止监听。dialog 和 bottom sheet 没有完全盖住页面，不算。这些都不需要额外写代码：判断「被盖住」用的是 Flutter 自带的 `TickerMode`，不需要注册 `NavigatorObserver`。
 
 ### 5. 跨页面共享
 
@@ -297,10 +298,16 @@ final cartProvider = ViewModelProvider.shared((space) => CartVm());
 
 ```dart
 final cart = context.share(cartProvider);
-cart.items.build((items) => Badge(
-  label: Text('${items.length}'),
-  child: const Icon(Icons.shopping_cart),
-))
+
+ValueListenableBuilder<List<Product>>(
+  valueListenable: cart.items,
+  builder: (context, items, child) {
+    return Badge(
+      label: Text('${items.length}'),
+      child: const Icon(Icons.shopping_cart),
+    );
+  },
+)
 ```
 
 详情页要按商品 id 区分，可以给 provider 加参数，每个 id 对应一个独立的实例：

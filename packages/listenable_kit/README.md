@@ -2,8 +2,8 @@
 
 [![pub package](https://img.shields.io/pub/v/listenable_kit.svg)](https://pub.dev/packages/listenable_kit)
 
-Tools for Flutter's `ValueNotifier` / `ValueListenable` — multi-source
-builders, lazy computed values, a listenable `List` — and **visibility
+Tools for Flutter's `ValueNotifier` / `ValueListenable` — gated builders,
+multi-source builders, lazy computed values, a listenable `List` — and **visibility
 gating**: widgets stop listening while their page is off screen, the way
 LiveData only delivers to active observers.
 
@@ -51,8 +51,14 @@ IndexedStack(
   ],
 )
 
-// Pages listen with .build — gated by the nearest VisibilityScope.
-vm.rows.build((rows) => RowList(rows))
+// Pages listen with GatedValueListenableBuilder, gated by the nearest
+// VisibilityScope. Its parameters are those of Flutter's ValueListenableBuilder.
+GatedValueListenableBuilder<List<HoldingRow>>(
+  valueListenable: vm.rows,
+  builder: (context, rows, child) {
+    return RowList(rows);
+  },
+)
 ```
 
 While the portfolio tab is hidden — another tab is selected, a page is pushed
@@ -190,30 +196,47 @@ to ignore it.
 
 ## Builders
 
+### `GatedValueListenableBuilder`
+
+Flutter's own `ValueListenableBuilder` plus gating, with exactly the same
+parameters. Switching from `ValueListenableBuilder` only changes the class
+name:
+
+```dart
+GatedValueListenableBuilder<int>(
+  valueListenable: vm.counter,
+  builder: (context, count, child) {
+    return Text('$count');
+  },
+)
+```
+
 ### `ValueListenableBuilder2` … `ValueListenableBuilder10`
 
-Like Flutter's `ValueListenableBuilder`, for 2 to 10 listenables:
+The same for 2 to 10 listenables, gated as well:
 
 ```dart
 ValueListenableBuilder2<User, Settings>(
   source1: vm.user,
   source2: vm.settings,
-  builder: (context, user, settings, child) => ProfileHeader(user, settings),
+  builder: (context, user, settings, child) {
+    return ProfileHeader(user, settings);
+  },
 )
 ```
 
-**Shorthand:** put the listenables in a record and call `.build`. The callback
-gets just the values:
+### Shorthand (optional)
+
+Both have a shorter form that does exactly the same; the callback gets just the
+values, with no `context` or `child`. If it's unfamiliar, use the widgets
+above.
 
 ```dart
-(vm.user, vm.settings).build((user, settings) => ProfileHeader(user, settings))
-```
-
-For a single listenable:
-
-```dart
+// Same as GatedValueListenableBuilder
 vm.counter.build((count) => Text('$count'))
-vm.counter((count) => Text('$count')) // same thing
+
+// Same as ValueListenableBuilder2: put the listenables in a record
+(vm.user, vm.settings).build((user, settings) => ProfileHeader(user, settings))
 ```
 
 ### Gating: what it is and isn't
@@ -235,9 +258,12 @@ Pass `visible:` to use another gate, or `VisibilityScope.alwaysVisible` to
 turn gating off for one builder:
 
 ```dart
-vm.unreadCount.build(
-  (n) => Badge.count(count: n),
+GatedValueListenableBuilder<int>(
+  valueListenable: vm.unreadCount,
   visible: VisibilityScope.alwaysVisible,
+  builder: (context, n, child) {
+    return Badge.count(count: n);
+  },
 )
 ```
 
@@ -388,7 +414,12 @@ class HoldingsViewModel {
 }
 
 // In the page:
-vm.rows.build((rows) => RowList(rows))
+GatedValueListenableBuilder<List<HoldingRow>>(
+  valueListenable: vm.rows,
+  builder: (context, rows, child) {
+    return RowList(rows);
+  },
+)
 ```
 
 ### Sources: polling and sockets
@@ -453,7 +484,13 @@ final visible = LifecycleScope.of(context).computed((s) => s.visible);
 VisibilityScope(selected: visible, child: …)
 
 // Or for one builder:
-vm.rows.build((rows) => RowList(rows), visible: visible)
+GatedValueListenableBuilder<List<HoldingRow>>(
+  valueListenable: vm.rows,
+  visible: visible,
+  builder: (context, rows, child) {
+    return RowList(rows);
+  },
+)
 ```
 
 Create `visible` once (in a `State`), not in `build`.

@@ -290,7 +290,8 @@ class _HomePageState extends State<HomePage> {
 on screen while `tab.value` is 0.
 
 Then, in `ProductsPage`, replace the `ValueListenableBuilder` from the previous
-section with listenable_kit's `.build`:
+section with listenable_kit's `GatedValueListenableBuilder`. The parameters
+are the same; only the class name changes:
 
 ```dart
 // Before
@@ -302,28 +303,30 @@ ValueListenableBuilder<UiState<List<Product>>>(
 )
 
 // After
-vm.visibleProducts.build((state) {
-  // return a widget for each state: the same code as before
-})
+GatedValueListenableBuilder<UiState<List<Product>>>(
+  valueListenable: vm.visibleProducts,
+  builder: (context, state, child) {
+    // return a widget for each state: the same code as before
+  },
+)
 ```
 
-The `.build` callback gets just `state`; the code inside stays the same.
-
-You don't pass `.build` anything about visibility. It walks up the widget tree
-to the nearest `VisibilityScope`, the one wrapping `ProductsPage`, and then:
+You don't pass `GatedValueListenableBuilder` anything about visibility. It
+walks up the widget tree to the nearest `VisibilityScope`, the one wrapping
+`ProductsPage`, and then:
 
 - When you switch to Orders, `ProductsPage` stays in the `IndexedStack`, but
-  `.build` stops listening to `visibleProducts`. With no listeners left,
-  `visibleProducts` stops computing.
-- When you switch back to Products, `.build` listens again and rebuilds once
-  with the current value.
+  `GatedValueListenableBuilder` stops listening to `visibleProducts`. With no
+  listeners left, `visibleProducts` stops computing.
+- When you switch back to Products, it listens again and rebuilds once with
+  the current value.
 
 Flutter's own `ValueListenableBuilder` would keep listening and rebuilding
 after you switch away.
 
 ![While Tab 1 is on screen its builders listen and rebuild on change; after switching to Tab 2, Tab 1 stays in the IndexedStack but is paused, neither listening nor computing; back on Tab 1 it rebuilds once with the latest data](docs/images/tabs.en.svg)
 
-`.build` also stops listening when a full-screen route is pushed on top of the
+`GatedValueListenableBuilder` also stops listening when a full-screen route is pushed on top of the
 page, or when the app goes to the background. Dialogs and bottom sheets don't
 fully cover the page, so they don't count. None of this needs extra code:
 "covered" is read from Flutter's own `TickerMode`, so there is no
@@ -352,10 +355,16 @@ final cartProvider = ViewModelProvider.shared((space) => CartVm());
 
 ```dart
 final cart = context.share(cartProvider);
-cart.items.build((items) => Badge(
-  label: Text('${items.length}'),
-  child: const Icon(Icons.shopping_cart),
-))
+
+ValueListenableBuilder<List<Product>>(
+  valueListenable: cart.items,
+  builder: (context, items, child) {
+    return Badge(
+      label: Text('${items.length}'),
+      child: const Icon(Icons.shopping_cart),
+    );
+  },
+)
 ```
 
 A detail page needs one view model per product id. Give the provider an
