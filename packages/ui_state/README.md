@@ -8,6 +8,8 @@ an old, slow response never overwrites a newer one.
 
 It depends only on Flutter.
 
+> 中文文档：[README.zh-CN.md](README.zh-CN.md)
+
 ```yaml
 dependencies:
   ui_state: ^0.1.0
