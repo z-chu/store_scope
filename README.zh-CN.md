@@ -207,6 +207,8 @@ ValueListenableBuilder<UiState<List<Product>>>(
 
 `visibleProducts` 是惰性的：没有人监听它时，它也不会去监听 `products` 和 `query`。
 
+这两个同样是资源，所以在 `ProductsVm.dispose()` 里和 `products` 一起释放：`visibleProducts.dispose(); query.dispose();`。
+
 ### 4. 页面不可见时停止监听
 
 底部导航通常用 `IndexedStack`，所有 tab 会同时留在 widget 树里，看不见的 tab 也照样在重建。用 `VisibilityScope` 标出每个 tab：

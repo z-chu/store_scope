@@ -251,6 +251,9 @@ ValueListenableBuilder<UiState<List<Product>>>(
 `visibleProducts` is lazy: while nobody listens to it, it doesn't listen to
 `products` and `query` either.
 
+Both are resources as well, so they join `products` in `ProductsVm.dispose()`:
+`visibleProducts.dispose(); query.dispose();`.
+
 ### 4. Stop listening when the page is hidden
 
 Bottom navigation is usually an `IndexedStack`, which keeps every tab in the
