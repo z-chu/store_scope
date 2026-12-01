@@ -1,0 +1,13 @@
+# 多源 API 同时提供具名类和 record 简写
+
+`listenable_kit` 的多源 builder 和计算值都给两种写法，都支持 2 到 10 个源。一种是按源个数写死的类：`ValueListenableBuilder2~10` 和 `ComputedNotifier2~10`，参数统一叫 `source1…source10`。另一种是 record 简写：`(a, b).build(...)` 和 `(a, b).computed(...)`。计算值原有的 `.computed2~10(b, ...)` 也保留。原因是 API 的形状先看人能不能读懂。现在代码越来越多由 AI 写，人只有看得懂才能介入。具名参数的类长得像 Flutter 自带的 `ValueListenableBuilder`，没见过这个库的人扫一眼就明白，所以文档先讲类，再介绍 record 简写。参数名用 `sourceN` 而不是 `first…tenth`，是为了照顾英文不熟的使用者。
+
+## Considered Options
+
+- **只用 record 写法，去掉按个数写死的类**：同一件事只有一种写法，元数也只需要在 extension 上维护。被否决，因为这类写法对没见过的人不直观，类的具名参数更好读。
+- **合并成一个 `ComputedNotifier<T>` 类型，不让源的类型出现在字段类型里**：声明字段时更短。被否决，现有写法能照搬就照搬。
+
+## Consequences
+
+- 同一件事会有两到三种写法，元数也要在类和 extension 两边各维护到 10。
+- 门控参数 `visible:` 要在类和 `.build` 上各加一份。

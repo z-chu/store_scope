@@ -21,12 +21,13 @@ jobs:
         run: dart format --output=none --set-exit-if-changed .
       - name: Analyze
         run: flutter analyze
-      # Every package is tested on every run, so a change upstream can't
-      # silently break a package downstream.
+      # Every package (and every example with tests) is tested on every run,
+      # so a change upstream can't silently break something downstream.
       - name: Test
         run: |
-          for pkg in packages/*/; do
-            echo "::group::flutter test $pkg"
-            (cd "$pkg" && flutter test) || exit 1
+          for dir in packages/*/ packages/*/example/; do
+            [ -d "$dir/test" ] || continue
+            echo "::group::flutter test $dir"
+            (cd "$dir" && flutter test) || exit 1
             echo "::endgroup::"
           done

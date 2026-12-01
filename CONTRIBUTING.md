@@ -31,7 +31,7 @@ From the repository root:
 ```bash
 dart format .
 flutter analyze
-for pkg in packages/*/; do (cd "$pkg" && flutter test); done
+for dir in packages/*/ packages/*/example/; do [ -d "$dir/test" ] && (cd "$dir" && flutter test); done
 ```
 
 store_scope also has on-device integration tests (real device or emulator):
