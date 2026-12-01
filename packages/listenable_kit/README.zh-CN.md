@@ -2,11 +2,16 @@
 
 [![pub package](https://img.shields.io/pub/v/listenable_kit.svg)](https://pub.dev/packages/listenable_kit)
 
-给 Flutter 的 `ValueNotifier` / `ValueListenable` 用的一组工具：多源 builder、惰性计算值、可监听的 `List`。另外还有**按可见性门控**：页面不在屏幕上时，widget 会停止监听，类似 LiveData 只给活跃的观察者发数据。
+给 Flutter 的 `ValueNotifier` / `ValueListenable` 用的一组工具：派生值、多源 builder、可监听的 `List` —— 另外还有可选的**按可见性门控**：页面不在屏幕上时，widget 停止监听。
 
-- 判断「被别的页面盖住」用的是 Flutter 自己的 `TickerMode`，不需要注册路由观察者。
-- 适用于任何容器：`IndexedStack`、`TabBarView`、`PageView`，或者你自己写的容器。
-- 除了 Flutter 没有其他依赖。
+`ValueNotifier` 装一个值、叫一组回调，这通常已经够用；直到某个值是从别的值算出来的，或者一个 widget 同时依赖好几个 notifier —— 那之后就得自己接监听、自己缓存结果。这个包就是把这段接线做掉：
+
+- **派生值** —— `ComputedNotifier`（以及 `ComputedNotifier2` … `10`）从一个或多个 listenable 算出值，而且是惰性的：只有有人在听的时候才重算，页面不在屏幕上就不产生计算。
+- **多源 builder** —— notifier 上的 `.build`、一组 notifier 组成的 record 上的 `(a, b).build`，以及想要 widget 时的 `ValueListenableBuilder2` … `10`。
+- **可监听的 `List`** —— `ListNotifier` 是真正的 `List`，每次改动只通知一次，改动时不复制整个列表。
+- **除了 Flutter 没有其他依赖** —— 进出都是普通的 `ValueListenable`，放进任何 App、任何容器都能用。
+
+可见性门控是可选的那一半：页面不在屏幕上时 widget 停止监听，类似 LiveData 只给活跃的观察者发数据。「被别的页面盖住」用的是 Flutter 自己的 `TickerMode`，不需要注册路由观察者，`IndexedStack`、`TabBarView`、`PageView` 或者你自己写的容器都适用。大部分项目用不上；[文档在后面](#可见性)。
 
 它属于 [store_scope](https://github.com/z-chu/store_scope) 这一组包，但不依赖 store_scope。
 
@@ -27,7 +32,7 @@ class PortfolioViewModel {
   final positions = ValueNotifier<List<Position>>([]);
   final prices = ValueNotifier<Map<String, double>>({});
 
-  // 惰性：只有在有人监听时才计算
+  // 惰性：有人监听时才计算，两个来源任一变化就重算
   late final rows = ComputedNotifier2(
     source1: positions,
     source2: prices,
@@ -35,96 +40,11 @@ class PortfolioViewModel {
   );
 }
 
-// 每个 tab 标明自己什么时候在屏上
-IndexedStack(
-  index: tab.value,
-  children: [
-    VisibilityScope.indexed(index: 0, currentIndex: tab, child: PortfolioPage()),
-    VisibilityScope.indexed(index: 1, currentIndex: tab, child: MarketsPage()),
-  ],
-)
-
-// 页面用 .build 监听，它会跟随最近的 VisibilityScope
+// 用 .build 监听：不用自己配成对的 addListener / removeListener
 vm.rows.build((rows) => RowList(rows))
 ```
 
-当持仓 tab 看不见时（选了别的 tab、上面盖了一个页面、或者 App 在后台），builder 会停止监听 `rows`。`rows` 没有监听者了，它也就不再监听 `positions` 和 `prices`，`buildRows` 一次都不会执行。tab 回到屏幕上时，builder 用当前的值重建一次。
-
-## 可见性
-
-### `VisibilityScope`
-
-有些容器会让几个页面同时留在 widget 树里，但一次只显示一个。给这种容器的每个子页面包一层 `VisibilityScope`。子树里的任何地方都能通过 `VisibilityScope.of(context)` 读到它，本包里的 builder 会自动去读。
-
-一个子树在同时满足下面几条时算**可见**：
-
-- 外层所有的 `VisibilityScope` 都可见（可以嵌套）；
-- 它被选中了。选中是由你告诉 scope 的，因为只有你知道自己的容器怎么切换；
-- 没有被不透明的路由盖住；
-- App 在前台（见 [`AppForeground`](#appforeground)）。
-
-**IndexedStack / 底部导航**
-
-```dart
-final tab = ValueNotifier(0); // 只创建一次，比如放在 State 里
-
-IndexedStack(
-  index: tab.value,
-  children: [
-    VisibilityScope.indexed(index: 0, currentIndex: tab, child: const HomePage()),
-    VisibilityScope.indexed(index: 1, currentIndex: tab, child: const SearchPage()),
-  ],
-)
-```
-
-**TabBarView**
-
-```dart
-// 在持有 TabController 的 State 里：
-final tabIndex = ValueNotifier(0);
-
-@override
-void initState() {
-  super.initState();
-  controller.addListener(() => tabIndex.value = controller.index);
-}
-
-TabBarView(
-  controller: controller,
-  children: [
-    VisibilityScope.indexed(index: 0, currentIndex: tabIndex, child: const NewsTab()),
-    VisibilityScope.indexed(index: 1, currentIndex: tabIndex, child: const VideoTab()),
-  ],
-)
-```
-
-**PageView**
-
-```dart
-final page = ValueNotifier(0);
-
-PageView(
-  onPageChanged: (i) => page.value = i,
-  children: [
-    VisibilityScope.indexed(index: 0, currentIndex: page, child: const IntroPage()),
-    VisibilityScope.indexed(index: 1, currentIndex: page, child: const DetailsPage()),
-  ],
-)
-```
-
-如果你的容器不是按下标切换的，就直接传一个 `ValueListenable<bool>`：`VisibilityScope(selected: isExpanded, child: …)`。无论哪种写法，传进去的 listenable 在 scope 的整个生命周期里都必须是同一个实例，不要在 `build` 里新建。
-
-**为什么不需要注册任何东西。** 当一个路由被不透明的路由完全盖住时，Flutter 的 `Overlay` 会把它的 `TickerMode` 关掉，看不见的页面就是这样停掉动画的。`VisibilityScope` 读的就是这个信号，所以嵌套的 Navigator、各种路由库都能用，不需要 `NavigatorObserver`。dialog 和 bottom sheet 不是不透明的，后面的页面仍然算可见。push 一个新页面时，要等转场动画结束才算盖住；pop 时，下面的页面从第一帧起就恢复可见。
-
-有一个副作用：其他会关掉 `TickerMode` 的东西，也会让子树变成不可见，比如 `CupertinoTabScaffold` 里没选中的 tab，或者 `Visibility(visible: false, maintainState: true)`。如果想让这样的子树仍然算可见，就给里面的 builder 传 `visible:`。
-
-不在任何 scope 里时，`VisibilityScope.of` 返回 `VisibilityScope.alwaysVisible`，builder 的表现就和普通 builder 一样。
-
-### `AppForeground`
-
-`AppForeground.instance` 是一个 `ValueListenable<bool>`，App 在前台时为 true。在哪里都能用，不需要 `BuildContext`。只有 App 被切到后台或即将退出（`paused` / `detached`）时才算离开前台；来电、系统弹窗这类短暂的打断（`inactive` / `hidden`）不算，免得长连接被反复断开重连。
-
-每个 `VisibilityScope` 都会考虑它。不想考虑的话，给 scope 传 `useAppForeground: false`。
+`rows` 和别的 `ValueListenable<List<Row>>` 没有区别，可以继续交给 `build`、`ValueListenableBuilder`，或者再往下一层喂给 `ComputedNotifier`。`positions` 或 `prices` 变化、并且有人在监听 `rows` 时，`buildRows` 才会跑；没人监听的时候既不计算，也不会留下过期的缓存。
 
 ## Builder
 
@@ -242,6 +162,100 @@ subscription.cancel(); // 调用两次也没问题
 ```
 
 回调拿到的是新值；订阅时不会用当前值调用一次。注意它不受门控，见下一节。
+
+## 可见性
+
+有时页面还留在树里，但没人看得见它：`IndexedStack` 里的另一个 tab、被推上去的新页面、App 切到后台。默认情况下那里的 builder 照样监听、照样重建，上游的 `ComputedNotifier` 也照样在算。可见性门控就是把这件事停掉 —— 建在 `VisibilityScope` 里的 widget，在页面不在屏幕上时停止监听。
+
+```dart
+// 每个 tab 标明自己什么时候在屏上
+IndexedStack(
+  index: tab.value,
+  children: [
+    VisibilityScope.indexed(index: 0, currentIndex: tab, child: PortfolioPage()),
+    VisibilityScope.indexed(index: 1, currentIndex: tab, child: MarketsPage()),
+  ],
+)
+
+// 页面用 .build 监听 —— 由最近的 VisibilityScope 门控
+vm.rows.build((rows) => RowList(rows))
+```
+
+portfolio tab 被藏起来的时候 —— 切到别的 tab、上面推了新页面、或者 App 进了后台 —— builder 就不再监听 `rows`。既然没人监听 `rows`，它也就不再监听 `positions` 和 `prices`，`buildRows` 一次都不会跑。tab 重新露出时，builder 用当前值重建一次。
+
+### `VisibilityScope`
+
+有些容器会让几个页面同时留在 widget 树里，但一次只显示一个。给这种容器的每个子页面包一层 `VisibilityScope`。子树里的任何地方都能通过 `VisibilityScope.of(context)` 读到它，本包里的 builder 会自动去读。
+
+一个子树在同时满足下面几条时算**可见**：
+
+- 外层所有的 `VisibilityScope` 都可见（可以嵌套）；
+- 它被选中了。选中是由你告诉 scope 的，因为只有你知道自己的容器怎么切换；
+- 没有被不透明的路由盖住；
+- App 在前台（见 [`AppForeground`](#appforeground)）。
+
+**IndexedStack / 底部导航**
+
+```dart
+final tab = ValueNotifier(0); // 只创建一次，比如放在 State 里
+
+IndexedStack(
+  index: tab.value,
+  children: [
+    VisibilityScope.indexed(index: 0, currentIndex: tab, child: const HomePage()),
+    VisibilityScope.indexed(index: 1, currentIndex: tab, child: const SearchPage()),
+  ],
+)
+```
+
+**TabBarView**
+
+```dart
+// 在持有 TabController 的 State 里：
+final tabIndex = ValueNotifier(0);
+
+@override
+void initState() {
+  super.initState();
+  controller.addListener(() => tabIndex.value = controller.index);
+}
+
+TabBarView(
+  controller: controller,
+  children: [
+    VisibilityScope.indexed(index: 0, currentIndex: tabIndex, child: const NewsTab()),
+    VisibilityScope.indexed(index: 1, currentIndex: tabIndex, child: const VideoTab()),
+  ],
+)
+```
+
+**PageView**
+
+```dart
+final page = ValueNotifier(0);
+
+PageView(
+  onPageChanged: (i) => page.value = i,
+  children: [
+    VisibilityScope.indexed(index: 0, currentIndex: page, child: const IntroPage()),
+    VisibilityScope.indexed(index: 1, currentIndex: page, child: const DetailsPage()),
+  ],
+)
+```
+
+如果你的容器不是按下标切换的，就直接传一个 `ValueListenable<bool>`：`VisibilityScope(selected: isExpanded, child: …)`。无论哪种写法，传进去的 listenable 在 scope 的整个生命周期里都必须是同一个实例，不要在 `build` 里新建。
+
+**为什么不需要注册任何东西。** 当一个路由被不透明的路由完全盖住时，Flutter 的 `Overlay` 会把它的 `TickerMode` 关掉，看不见的页面就是这样停掉动画的。`VisibilityScope` 读的就是这个信号，所以嵌套的 Navigator、各种路由库都能用，不需要 `NavigatorObserver`。dialog 和 bottom sheet 不是不透明的，后面的页面仍然算可见。push 一个新页面时，要等转场动画结束才算盖住；pop 时，下面的页面从第一帧起就恢复可见。
+
+有一个副作用：其他会关掉 `TickerMode` 的东西，也会让子树变成不可见，比如 `CupertinoTabScaffold` 里没选中的 tab，或者 `Visibility(visible: false, maintainState: true)`。如果想让这样的子树仍然算可见，就给里面的 builder 传 `visible:`。
+
+不在任何 scope 里时，`VisibilityScope.of` 返回 `VisibilityScope.alwaysVisible`，builder 的表现就和普通 builder 一样。
+
+### `AppForeground`
+
+`AppForeground.instance` 是一个 `ValueListenable<bool>`，App 在前台时为 true。在哪里都能用，不需要 `BuildContext`。只有 App 被切到后台或即将退出（`paused` / `detached`）时才算离开前台；来电、系统弹窗这类短暂的打断（`inactive` / `hidden`）不算，免得长连接被反复断开重连。
+
+每个 `VisibilityScope` 都会考虑它。不想考虑的话，给 scope 传 `useAppForeground: false`。
 
 ## ViewModel 和可见性
 

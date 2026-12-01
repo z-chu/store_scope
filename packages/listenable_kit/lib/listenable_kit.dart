@@ -1,10 +1,11 @@
-/// ValueNotifier tools for Flutter, with LiveData-style visibility gating.
+/// Tools for Flutter's `ValueNotifier` / `ValueListenable`.
 ///
-/// - Visibility: [VisibilityScope], [AppForeground].
+/// - Derived values: [ComputedNotifier] … 10, `.computed`, [GatedNotifier].
 /// - Builders: `.build`, `(a, b).build`, [ValueListenableBuilder2] … 10,
 ///   [GatedStreamBuilder] — gated by the nearest [VisibilityScope].
-/// - Derived values: [ComputedNotifier] … 10, `.computed`, [GatedNotifier].
 /// - [ListNotifier], `.listen`.
+/// - Optional, for apps that keep pages alive: [VisibilityScope],
+///   [AppForeground] — widgets stop listening while their page is off screen.
 library;
 
 // Re-exported for convenience: most of this API takes or returns one.
