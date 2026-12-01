@@ -57,6 +57,9 @@ dependency injection** — and leaves the rest to you.
 reactivity-agnostic **+** no global singletons. Signal/bloc/ValueNotifier fans
 keep their reactivity; native developers keep their ViewModel.
 
+A detailed comparison with Riverpod, provider, get_it and GetX:
+[Comparison with alternatives](https://github.com/z-chu/store_scope/blob/main/docs/comparison.md).
+
 ## Install
 
 ```yaml

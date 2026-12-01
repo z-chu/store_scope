@@ -307,7 +307,8 @@ await tester.pumpWidget(
 
 ## Compared with GetX and Riverpod
 
-The same tasks in each:
+The same tasks in each. For a fuller comparison, including provider and
+get_it, see [Comparison with alternatives](docs/comparison.md).
 
 | | GetX | Riverpod | Here |
 |---|---|---|---|
@@ -326,6 +327,8 @@ store_scope managing their lifetime; see the
 
 ## More
 
+- [Comparison with alternatives](docs/comparison.md): Riverpod, provider,
+  get_it and GetX side by side, and how to choose.
 - [store_scope](packages/store_scope/README.md): scopes, lifetimes, providers
   with arguments, cascading disposal, test overrides.
 - [listenable_kit](packages/listenable_kit/README.md): visibility in
