@@ -113,7 +113,7 @@ class ProductsVm extends ViewModel {
       final list = await _api.fetchProducts();
       products.value = UiSuccess(list); // 成功，把数据放进去
     } catch (error) {
-      products.value = UiFailure(error); // 失败，把错误放进去
+      products.value = UiFailure(error, retry: refresh); // 失败，放进错误和重试的方法
     }
   }
 }
@@ -135,8 +135,8 @@ ValueListenableBuilder<UiState<List<Product>>>(
     if (state.isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (state.isFailure) {
-      return TextButton(onPressed: vm.refresh, child: const Text('重试'));
+    if (state is UiFailure<List<Product>>) {
+      return TextButton(onPressed: state.retry, child: const Text('重试'));
     }
     if (state.isSuccess) {
       return ProductList(state.value!);
