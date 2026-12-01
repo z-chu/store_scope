@@ -65,11 +65,11 @@ def pill(x, y, s, fg, bg, size=11, mono=False, pad=8, w=None):
     return (f'<rect x="{x}" y="{y}" width="{w}" height="{size+10}" rx="{(size+10)/2}" fill="{bg}"/>' +
             t(x + w/2, y + size + 3, s, size, fg, 600, "middle", mono)), w
 
-def arrow(x1, y1, x2, y2, color=SUB, dash=False, label=None, lx=None, ly=None, marker="arr", width=1.8):
+def arrow(x1, y1, x2, y2, color=SUB, dash=False, label=None, lx=None, ly=None, marker="arr", width=1.8, mono=True):
     d = ' stroke-dasharray="6 5"' if dash else ""
     s = f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{color}" stroke-width="{width}"{d} marker-end="url(#{marker})"/>'
     if label:
-        s += t(lx if lx is not None else (x1+x2)/2, ly if ly is not None else (y1+y2)/2 - 8, label, 12, color, 600, "middle", True)
+        s += t(lx if lx is not None else (x1+x2)/2, ly if ly is not None else (y1+y2)/2 - 8, label, 12, color, 600, "middle", mono)
     return s
 
 # ---------------------------------------------------------------- strings
@@ -83,7 +83,7 @@ L = {
    life_cap="ViewModel 跟着页面出现和消失，State 里不用写 dispose()",
    ini="还没开始", load="加载中", ok="成功", fail="失败",
    okv="数据在 value 里", failv="错误在 error 里",
-   e_run="run()", e_ok="完成", e_err="出错", e_retry="retry()", e_again="再次 run()，旧数据保留",
+   e_run="开始请求", e_ok="成功", e_err="出错", e_retry="重试", e_again="刷新，再请求一次",
    onscreen="Tab 1 在屏上", switched="切到 Tab 2 之后",
    listening="监听中：数据变了就重建", paused="已暂停：不监听，不计算",
    still="Tab 1 仍在 IndexedStack 里", tab1="商品", tab2="订单",
@@ -98,7 +98,7 @@ L = {
    life_cap="The view model comes and goes with its page; no dispose() in your State",
    ini="not started", load="loading", ok="success", fail="failure",
    okv="data is in value", failv="error is in error",
-   e_run="run()", e_ok="done", e_err="throws", e_retry="retry()", e_again="run() again, old data kept",
+   e_run="request", e_ok="succeeds", e_err="throws", e_retry="retry", e_again="refresh, request again",
    onscreen="Tab 1 on screen", switched="After switching to Tab 2",
    listening="listening: rebuilds on change", paused="paused: no listening, no computing",
    still="Tab 1 is still in the IndexedStack", tab1="Shop", tab2="Orders",
@@ -170,14 +170,14 @@ def states(s):
     box(530, 224, "UiFailure", s["fail"], RED, ic_fail)
     b.append(t(700, 140, s["okv"], 11, GREEN, 600, "end"))
     b.append(t(700, 322, s["failv"], 11, RED, 600, "end"))
-    b.append(arrow(194, 170, 262, 170, SUB, label=s["e_run"], ly=160))
+    b.append(arrow(194, 170, 262, 170, SUB, label=s["e_run"], ly=160, mono=False))
     b.append(arrow(434, 158, 522, 88, SUB))
     b.append(t(468, 110, s["e_ok"], 11, SUB, 600, "middle"))
     b.append(arrow(434, 182, 522, 252, SUB))
     b.append(t(468, 236, s["e_err"], 11, SUB, 600, "middle"))
     # retry: failure -> loading (curve under)
     b.append(f'<path d="M530 280 C 420 330, 350 300, 350 216" fill="none" stroke="{RED}" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arr)"/>')
-    b.append(t(420, 318, s["e_retry"], 12, RED, 600, "middle", True))
+    b.append(t(420, 318, s["e_retry"], 12, RED, 600, "middle"))
     # again: success -> loading (curve over)
     b.append(f'<path d="M530 60 C 420 10, 350 40, 350 124" fill="none" stroke="{SUB}" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arr)"/>')
     b.append(t(400, 26, s["e_again"], 11, SUB, 600, "middle"))
