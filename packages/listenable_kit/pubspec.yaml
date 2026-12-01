@@ -1,6 +1,6 @@
 name: listenable_kit
 description: ValueNotifier tools for Flutter — multi-source builders, lazy computed values, a listenable List — with LiveData-style visibility gating that needs no route observer.
-version: 0.1.2
+version: 0.2.0
 homepage: https://github.com/z-chu/store_scope
 repository: https://github.com/z-chu/store_scope/tree/main/packages/listenable_kit
 topics:

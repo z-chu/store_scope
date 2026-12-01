@@ -1,3 +1,22 @@
+## 0.2.0
+
+### Breaking
+* `ValueListenableBuilder2` … `ValueListenableBuilder10` are no longer gated
+  and no longer take `visible:`. They are now what their name says: Flutter's
+  `ValueListenableBuilder` for several listenables, listening all the time.
+  To keep gating, rename them to `GatedValueListenableBuilder2` …
+  `GatedValueListenableBuilder10`; nothing else changes.
+
+### Added
+* `GatedValueListenableBuilder2` … `GatedValueListenableBuilder10`: the gated
+  builders for several listenables, with the parameters of
+  `ValueListenableBuilder2` … `10` plus `visible:`.
+
+### Changed
+* `(a, b).build` is shorthand for `GatedValueListenableBuilder2` … `10`, and
+  stays gated as before.
+* One rule for every builder: only the names with `Gated` are gated.
+
 ## 0.1.2
 
 - `GatedValueListenableBuilder<T>`: Flutter's `ValueListenableBuilder` with

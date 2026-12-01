@@ -20,7 +20,7 @@ but doesn't depend on it.
 
 ```yaml
 dependencies:
-  listenable_kit: ^0.1.2
+  listenable_kit: ^0.2.0
 ```
 
 Requires Flutter 3.41 or later.
