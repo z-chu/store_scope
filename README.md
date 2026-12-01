@@ -143,6 +143,8 @@ class ProductsVm extends ViewModel {
   final ShopApi _api;
 
   final products = ValueNotifier<UiState<List<Product>>>(const UiInitial());
+  // Whatever your http client hands out to abort a call; dio's is CancelToken.
+  CancelToken? _inFlight;
 
   @override
   void init() {
@@ -151,18 +153,22 @@ class ProductsVm extends ViewModel {
   }
 
   Future<void> refresh() async {
+    final token = _inFlight = CancelToken();
     products.value = const UiLoading(); // loading
     try {
-      final list = await _api.fetchProducts();
+      final list = await _api.fetchProducts(cancelToken: token);
       products.value = UiSuccess(list); // succeeded: store the data
     } catch (error) {
+      // The page is gone: the notifier is disposed, so a write here would throw.
+      if (token.isCancelled) return;
       products.value = UiFailure(error, retry: refresh); // failed: store the error and how to retry
     }
   }
 
   @override
   void dispose() {
-    products.dispose();
+    _inFlight?.cancel(); // the page is gone: drop the request in flight
+    products.dispose(); // and reclaim what the view model allocated
     super.dispose();
   }
 }
@@ -172,6 +178,12 @@ final productsProvider = ViewModelProvider(
   (space) => ProductsVm(space.share(shopApiProvider)),
 );
 ```
+
+The `dispose()` at the end is what makes closing the page cheap: `cancel()`
+aborts a request that is still on the wire, `products.dispose()` reclaims the
+notifier, and the `token.isCancelled` check in `catch` keeps a cancelled
+request's error from being written to a notifier that is already gone — that
+write would throw.
 
 ![UiInitial goes to UiLoading when a request starts, then to UiSuccess when it succeeds or UiFailure when it throws; retrying or refreshing goes back to UiLoading](docs/images/ui-state.en.svg)
 

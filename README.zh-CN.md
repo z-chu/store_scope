@@ -109,6 +109,8 @@ class ProductsVm extends ViewModel {
   final ShopApi _api;
 
   final products = ValueNotifier<UiState<List<Product>>>(const UiInitial());
+  // http 客户端给你的取消句柄；dio 的是 CancelToken。
+  CancelToken? _inFlight;
 
   @override
   void init() {
@@ -117,18 +119,22 @@ class ProductsVm extends ViewModel {
   }
 
   Future<void> refresh() async {
+    final token = _inFlight = CancelToken();
     products.value = const UiLoading(); // 加载中
     try {
-      final list = await _api.fetchProducts();
+      final list = await _api.fetchProducts(cancelToken: token);
       products.value = UiSuccess(list); // 成功，把数据放进去
     } catch (error) {
+      // 页面已经关了，notifier 已析构，这里再赋值会抛异常。
+      if (token.isCancelled) return;
       products.value = UiFailure(error, retry: refresh); // 失败，放进错误和重试的方法
     }
   }
 
   @override
   void dispose() {
-    products.dispose();
+    _inFlight?.cancel(); // 页面关了：掐掉还在路上的请求
+    products.dispose(); // 回收 ViewModel 自己申请的资源
     super.dispose();
   }
 }
@@ -138,6 +144,8 @@ final productsProvider = ViewModelProvider(
   (space) => ProductsVm(space.share(shopApiProvider)),
 );
 ```
+
+段尾那个 `dispose()` 才是关闭页面时真正起作用的地方：`cancel()` 掐掉还在路上的请求，`products.dispose()` 回收 notifier，而 `catch` 里的 `token.isCancelled` 拦住被取消请求的错误 —— 否则这个错误会被写进一个已经析构的 notifier，直接抛异常。
 
 ![UiInitial 开始请求后进入 UiLoading，成功进入 UiSuccess，出错进入 UiFailure；重试或刷新时回到 UiLoading](docs/images/ui-state.zh.svg)
 
