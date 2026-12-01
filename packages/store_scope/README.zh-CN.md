@@ -44,6 +44,8 @@ class CounterPage extends StatelessWidget with ScopedStatelessMixin {
 
 `store_scope` 是唯一同时满足这些的:绑树自动析构 **+** 真 DI 容器 **+** 熟悉的 ViewModel **+** 零 codegen **+** 响应式无关 **+** 无全局单例。喜欢 signals/bloc/ValueNotifier 的人继续用自己的响应式;原生转 Flutter 的人继续用自己的 ViewModel。
 
+和 Riverpod、provider、get_it、GetX 的详细对比，见[与替代方案对比](https://github.com/z-chu/store_scope/blob/main/docs/comparison.zh-CN.md)。
+
 ## 安装
 
 ```yaml

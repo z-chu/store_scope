@@ -260,7 +260,7 @@ await tester.pumpWidget(
 
 ## 和 GetX、Riverpod 的对照
 
-同样的事情，三种写法：
+同样的事情，三种写法。包括 provider、get_it 在内的完整对比，见[与替代方案对比](docs/comparison.zh-CN.md)。
 
 | | GetX | Riverpod | 这里 |
 |---|---|---|---|
@@ -275,6 +275,7 @@ await tester.pumpWidget(
 
 ## 更多
 
+- [与替代方案对比](docs/comparison.zh-CN.md)：和 Riverpod、provider、get_it、GetX 逐项对照，以及怎么选。
 - [store_scope](packages/store_scope/README.zh-CN.md)：作用域、生命周期、带参数的 provider、依赖级联释放、测试替身。
 - [listenable_kit](packages/listenable_kit/README.zh-CN.md)：`TabBarView` 和 `PageView` 里的可见性、多源 builder、ViewModel 里的轮询怎么处理。
 - [ui_state](packages/ui_state/README.zh-CN.md)：`run`、`push`、`cancel`、`reset` 的规则，以及分页。
