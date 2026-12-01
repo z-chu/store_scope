@@ -7,3 +7,4 @@ environment:
 workspace:
   - packages/store_scope
   - packages/store_scope/example
+  - packages/ui_state
